@@ -28,10 +28,12 @@ set -u
 
 PROJ="$HOME/public-sub-scanner"
 PY="$PROJ/venv/bin/python"
+[ -x "$PY" ] || PY="$PROJ/.venv/bin/python"
 RUN="$PROJ/run_sync.py"
 PIDFILE="$PROJ/state/watch.pid"
 LOG="$PROJ/logs/watch.log"
 WATCH_ARGS="$PY $RUN watch"          # anchored prefix of the watcher's cmdline
+XRAY_TMP_PREFIX="$PROJ/.xray-test-"
 
 mkdir -p "$PROJ/state" "$PROJ/logs"
 
