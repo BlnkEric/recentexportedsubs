@@ -6,8 +6,23 @@ copy discovered config links, or use an optional self-hosted scanner API.
 
 ## Build
 
-Requirements: JDK 17 and an Android SDK with platform 36. The Gradle wrapper
-downloads the pinned Gradle distribution on first use.
+Requirements: JDK 25, Android SDK platform 36, Gradle 9.9.3, Android Gradle
+Plugin 9.5.3, and Kotlin Android plugin 2.5.0.
+
+For an owner-local JDK 25 install without changing Ubuntu system packages:
+
+```bash
+mkdir -p ~/.jdks
+curl --retry 3 -fL -o /tmp/temurin25.tar.gz \
+  https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz
+echo "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0  /tmp/temurin25.tar.gz" | sha256sum -c -
+tar -xzf /tmp/temurin25.tar.gz -C ~/.jdks --strip-components=1
+export JAVA_HOME="$HOME/.jdks"
+export PATH="$JAVA_HOME/bin:$PATH"
+java -version
+```
+
+The Gradle wrapper downloads the pinned Gradle distribution on first use.
 
 ```bash
 cd android
