@@ -1,17 +1,32 @@
 {
-  "generated": "2026-12-03T19:02:09.635204+00:00",
+  "generated": "2026-12-03T21:40:41.850628+00:00",
   "groups": {
-    "Argo": {
-      "file": "Argo.txt",
-      "count": 12
+    "Alpha": {
+      "file": "Alpha.txt",
+      "count": 59
+    },
+    "VitoreNet": {
+      "file": "VitoreNet.txt",
+      "count": 42
+    },
+    "ConfHub": {
+      "file": "ConfHub.txt",
+      "count": 10
+    },
+    "GitActive": {
+      "file": "GitActive.txt",
+      "count": 412
     },
     "Export": {
       "file": "Export.txt",
-      "count": 12
+      "count": 523
     }
   },
   "signature": {
-    "Argo": "de767a0db7f546be",
-    "Export": "3f7347bd0f79369c"
+    "Alpha": "27f33b3b97210b30",
+    "VitoreNet": "a8da84e65fbc9c2a",
+    "ConfHub": "8692bc66aa593aea",
+    "GitActive": "5d928b62864fe603",
+    "Export": "dd68d7ae188c2a95"
   }
 }
