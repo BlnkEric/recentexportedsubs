@@ -2,8 +2,8 @@
 
 A Linux-first tool for checking public Telegram channel previews and using
 published proxy subscription files. The repository contains a browser scanner,
-a native Android client, an optional self-hosted collector, and the subscription
-files published at its root.
+a native Android client, an iPhone-installable PWA, an optional self-hosted
+collector, and the subscription files published at its root.
 
 The scanner and collector are separate. The scanner checks public previews on
 request. The collector stores candidates locally, runs limited connectivity
@@ -62,6 +62,42 @@ uploads it as a 30-day Actions artifact. To download it, open the repository's
 debug signing key, not a project release key. A stable public release needs a
 signing key controlled by the owner; never commit that key or its passwords.
 See [`android/README.md`](./android/README.md) for build and integration notes.
+
+## iPhone PWA
+
+The standalone installable web app is in [`pwa/`](./pwa/). It reads the same
+public `index.json` catalog as Android, copies stable subscription URLs, and
+can send an explicit scan request to a self-hosted scanner. It is separate from
+the Laravel/Vue app and does not require that app to change.
+
+The Pages build serves it at `/app/`; hosting that build requires GitHub Pages
+to use **GitHub Actions**. The PWA can also be hosted independently from the
+contents of `pwa/` on another HTTPS domain. On iPhone, open the HTTPS page in
+Safari, tap **Share**, then **Add to Home Screen**. The app shell is available
+offline after the first visit; catalog refresh and channel scans require
+network access. A release ZIP is published under the repository's Releases.
+
+To enable custom channel scans, run the existing Python scanner behind a
+trusted HTTPS reverse proxy. Keep its upstream bound to loopback, set a private
+32-character-or-longer token, and allow only the exact PWA origin:
+
+```bash
+export V2SYNC_GUI_HOST=127.0.0.1
+export V2SYNC_LAN_TOKEN="$(openssl rand -hex 32)"
+export V2SYNC_PWA_ORIGINS="https://blnkeric.github.io,https://pwa.example.com"
+.venv/bin/python run_sync.py gui
+```
+
+Replace `https://pwa.example.com` with the origin used to host your copy. An
+origin contains only the scheme, host, and optional port, not a path. GitHub
+Pages and a custom domain are separate origins. Enter the scanner's HTTPS
+`/api/scan-configs` URL and bearer token in the PWA. The service accepts at
+most 10 channels per scan. Configure the reverse proxy to forward the API path
+and `Authorization` header, and apply request rate limits there. The origin
+allowlist restricts browser access but does not replace bearer authentication.
+The PWA does not persist the token, and it does not create an auto-updating
+subscription URL for custom channels; it copies the config links returned by
+the scanner.
 
 ## Optional phone-to-Linux service
 
@@ -162,10 +198,10 @@ load `.env` files.
 
 The workflow [`publish-subs.yml`](./.github/workflows/publish-subs.yml) runs
 Python tests, validates the root subscription files and their index counts,
-and builds a static catalog preview on pushes and pull requests. It does not
-fetch channels or publish new configs. A GitHub Pages deployment is an
-optional manual dispatch. For it to succeed, repository Settings > Pages must
-be configured to deploy from **GitHub Actions**.
+and builds the static catalog plus the PWA at `/app/` on pushes and pull
+requests. It does not fetch channels or publish new configs. A GitHub Pages
+deployment is an optional manual dispatch. For it to succeed, repository
+Settings > Pages must be configured to deploy from **GitHub Actions**.
 
 The earlier Pages run failed after its build because Pages had not been enabled
 for Actions. That 404 is separate from the stale subscription files. The
@@ -177,6 +213,9 @@ before pushing.
 
 The Android workflow in `.github/workflows/android.yml` tests and builds the
 native debug APK independently. See the run-specific artifact for downloads.
+The PWA workflow in `.github/workflows/pwa-release.yml` runs on `pwa-v*` tags,
+validates the project, and attaches a standalone ZIP and checksum to a GitHub
+release.
 
 ## Logs and local data
 
@@ -208,6 +247,11 @@ screenshots or uploads.
   stores the channel list and service address on the device, but not the LAN
   token. Copied configuration links remain in the system clipboard until
   replaced.
+- The PWA stores its catalog cache, channel names, and scanner endpoint in
+  browser local storage. Its bearer token stays in page memory and is sent only
+  to the configured HTTPS scanner endpoint after an explicit scan request.
+  The scanner accepts browser requests only from origins listed in
+  `V2SYNC_PWA_ORIGINS`; never publish the token or allow arbitrary origins.
 - The legacy collector can run Xray and test connections against third-party
   nodes. Use it only when you understand the sources and the data it will
   process. A successful test does not make a node trustworthy.
@@ -221,6 +265,7 @@ screenshots or uploads.
 | `gui/` | Loopback browser UI, channel validation, and local scanner API |
 | `gui/web/` | Browser markup, styles, interaction, and theme toggle |
 | `android/` | Native Kotlin app, public catalog, Telegram preview scanner, LAN API client |
+| `pwa/` | Standalone iPhone-installable PWA, catalog UI, optional scanner client, offline app shell |
 | `groups.json` | Collector source groups and collection modes |
 | `v2sync/config.py` | Paths, optional proxy and Telegram credentials, Xray settings |
 | `v2sync/sources.py` | Public Telegram, HTTP, GitHub, and file source access |
@@ -232,4 +277,4 @@ screenshots or uploads.
 | `scripts/validate_subscriptions.py` | Published file format and index validation |
 | `scripts/build_pages.py` | Static catalog preview builder |
 | `deploy_export.sh` | Copy indexed local exports to a publisher checkout and push |
-| `.github/workflows/` | Subscription validation and Android test/build pipelines |
+| `.github/workflows/` | Subscription validation, Android build, and PWA release pipelines |

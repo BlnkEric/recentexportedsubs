@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f5f4ed">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Recent Subs">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; img-src 'self'; style-src 'self'; script-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+    <title>Public subscriptions | Recent Exported Subs</title>
+    <link rel="icon" href="./icons/app-icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icons/app-icon-180.png">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="./app.css">
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to subscriptions</a>
+    <header class="topbar">
+      <a class="wordmark" href="./" aria-label="Recent Exported Subs home">
+        <span class="wordmark-mark" aria-hidden="true">re</span>
+        <span>Recent Exported Subs</span>
+      </a>
+      <button
+        class="theme-toggle"
+        id="theme-toggle"
+        type="button"
+        aria-label="Switch to dark theme"
+        aria-pressed="false"
+        title="Switch to dark theme"
+      >
+        <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+        </svg>
+        <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true" hidden>
+          <path d="M20.2 15.6A8.5 8.5 0 0 1 8.4 3.8 8.6 8.6 0 1 0 20.2 15.6Z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <main id="main">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">PUBLIC SUBSCRIPTIONS</p>
+        <h1 id="page-title">Copy a subscription to your iPhone.</h1>
+        <p class="intro-copy">
+          Pick a published config list and copy its stable URL into a compatible
+          proxy client. Or connect your own scanner for public Telegram channels.
+        </p>
+      </section>
+
+      <section class="catalog" aria-labelledby="catalog-title" aria-busy="false">
+        <div class="section-heading">
+          <div>
+            <p class="section-number">01</p>
+            <h2 id="catalog-title">Published subscription files</h2>
+          </div>
+          <button class="button button-secondary refresh-button" id="refresh-catalog" type="button">
+            Refresh list
+          </button>
+        </div>
+        <p class="section-note" id="catalog-updated"></p>
+        <p class="message" id="catalog-message" role="status" aria-live="polite">
+          Loading the public catalog from GitHub…
+        </p>
+        <ul class="subscription-list" id="subscription-list" aria-label="Published subscription groups"></ul>
+      </section>
+
+      <section class="scanner" aria-labelledby="scanner-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-number">02</p>
+            <h2 id="scanner-title">Scan your public channels</h2>
+          </div>
+        </div>
+        <p class="section-note">
+          Custom channel scans need your own scanner service. This page sends a
+          request only after you press Scan.
+        </p>
+        <form id="scan-form">
+          <label for="scanner-endpoint">Scanner API endpoint</label>
+          <input
+            id="scanner-endpoint"
+            name="endpoint"
+            type="url"
+            inputmode="url"
+            autocomplete="url"
+            placeholder="https://scanner.example.com/api/scan-configs"
+            maxlength="2048"
+            aria-describedby="endpoint-help"
+            required
+          >
+          <p class="field-help" id="endpoint-help">
+            Use the HTTPS URL ending in <code>/api/scan-configs</code>. Your
+            server must allow this app's exact HTTPS origin.
+          </p>
+
+          <label for="channel-input">Public Telegram channels</label>
+          <textarea
+            id="channel-input"
+            name="channels"
+            rows="4"
+            maxlength="16000"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="@channelname&#10;https://t.me/anotherchannel"
+            aria-describedby="channel-help"
+            required
+          ></textarea>
+          <p class="field-help" id="channel-help">
+            Up to 10 public usernames or t.me links, one per line. Private invites and post links are rejected.
+          </p>
+
+          <label for="scanner-token">Scanner bearer token</label>
+          <input
+            id="scanner-token"
+            name="token"
+            type="password"
+            autocomplete="off"
+            maxlength="512"
+            aria-describedby="token-help"
+            required
+          >
+          <p class="field-help" id="token-help">
+            Use the 32 to 512 character token from your service. It stays in this page's memory and is sent only to the endpoint above.
+          </p>
+
+          <div class="form-actions">
+            <button class="button button-primary" id="scan-button" type="submit">
+              Scan public channels
+            </button>
+          </div>
+        </form>
+
+        <div class="scan-results" id="scan-results" aria-live="polite" aria-busy="false">
+          <p class="message" id="scan-message">
+            Scan results will appear here. This app does not fetch Telegram directly.
+          </p>
+          <ol class="result-list" id="result-list"></ol>
+        </div>
+      </section>
+
+      <section class="install" aria-labelledby="install-title">
+        <h2 id="install-title">Add this page to your iPhone</h2>
+        <p>
+          Open this page in Safari, tap <strong>Share</strong>, then choose
+          <strong>Add to Home Screen</strong>. The installed page keeps its
+          interface available offline; refreshing the catalog and scanning
+          channels still need a network connection.
+        </p>
+      </section>
+
+      <aside class="notice" aria-labelledby="limits-title">
+        <h2 id="limits-title">Before importing a config</h2>
+        <p>
+          Published files and channel posts are public, untrusted input.
+          A reachable config is not proof that its server is safe or reliable.
+          Config links can contain credentials. Review the source and only use
+          proxy services you trust.
+        </p>
+      </aside>
+    </main>
+
+    <footer>
+      <p>
+        <a href="https://github.com/BlnkEric/recentexportedsubs">Project source and setup</a>
+        <span aria-hidden="true"> · </span>
+        <span>Catalog data comes from this GitHub repository.</span>
+      </p>
+    </footer>
+  </body>
+</html>

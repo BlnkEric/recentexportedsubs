@@ -1,4 +1,4 @@
-"""Loopback-only HTTP server for the public-channel scanner UI."""
+"""HTTP server for the local UI and authenticated scanner APIs."""
 from __future__ import annotations
 
 import base64
@@ -6,6 +6,7 @@ import hmac
 import ipaddress
 import json
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,7 +20,7 @@ from .channels import CHANNELS_FILE, load_channels, parse_channels, save_channel
 
 WEB_DIR = Path(__file__).parent / "web"
 MAX_BODY_BYTES = 16_384
-MAX_LAN_API_CHANNELS = 10
+MAX_SCANNER_API_CHANNELS = 10
 MAX_REMOTE_CONFIGS_PER_CHANNEL = 200
 MAX_REMOTE_CONFIG_BYTES = 4 * 1024 * 1024
 MAX_REMOTE_URI_BYTES = 8_192
@@ -34,6 +35,37 @@ def is_private_ip(value: str) -> bool:
     return address.is_private or address.is_loopback or address.is_link_local
 
 
+def parse_pwa_origins(value: str) -> frozenset[str]:
+    origins = set()
+    for item in value.split(","):
+        candidate = item.strip()
+        if not candidate:
+            continue
+        parsed = urlsplit(candidate)
+        try:
+            port = parsed.port
+        except ValueError as exc:
+            raise ValueError("V2SYNC_PWA_ORIGINS contains an invalid HTTPS origin.") from exc
+        hostname = (parsed.hostname or "").lower()
+        if (
+            parsed.scheme != "https"
+            or not hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path not in {"", "/"}
+            or parsed.query
+            or parsed.fragment
+            or not re.fullmatch(r"[a-z0-9.:-]+", hostname)
+            or (port is not None and not 1 <= port <= 65535)
+        ):
+            raise ValueError("V2SYNC_PWA_ORIGINS must contain HTTPS origins only, without paths.")
+        authority = f"[{hostname}]" if ":" in hostname else hostname
+        if port is not None and port != 443:
+            authority += f":{port}"
+        origins.add(f"https://{authority}")
+    return frozenset(origins)
+
+
 class ScannerServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -43,14 +75,20 @@ class ScannerServer(ThreadingHTTPServer):
         server_address: tuple[str, int],
         request_handler_class: type[BaseHTTPRequestHandler],
         lan_token: str | None = None,
+        pwa_origins: frozenset[str] = frozenset(),
     ) -> None:
         self.lan_token = lan_token
+        self.pwa_origins = pwa_origins
         super().__init__(server_address, request_handler_class)
 
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "RecentExportedSubs"
     sys_version = ""
+
+    def __init__(self, *args, **kwargs) -> None:
+        self._cors_origin: str | None = None
+        super().__init__(*args, **kwargs)
 
     def log_message(self, format: str, *args: object) -> None:
         print(f"[gui] {format % args}", flush=True)
@@ -62,6 +100,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        if self._cors_origin:
+            self.send_header("Access-Control-Allow-Origin", self._cors_origin)
+            self.send_header("Vary", "Origin")
+            if status == 204:
+                self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+                self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+                self.send_header("Access-Control-Max-Age", "600")
         self.send_header(
             "Content-Security-Policy",
             "default-src 'self'; connect-src 'self'; style-src 'self'; "
@@ -110,6 +155,46 @@ class Handler(BaseHTTPRequestHandler):
             self._json(401, {"error": "A valid bearer token is required."})
             return False
         return True
+
+    def _pwa_api_request(self) -> bool:
+        server = self.server
+        origin = self.headers.get("Origin", "")
+        if not isinstance(server, ScannerServer) or origin not in server.pwa_origins:
+            self._json(403, {"error": "This PWA origin is not allowed."})
+            return False
+        self._cors_origin = origin
+        if not server.lan_token:
+            self._json(403, {"error": "PWA scanner access is not enabled."})
+            return False
+        authorization = self.headers.get("Authorization", "")
+        supplied_token = authorization.removeprefix("Bearer ")
+        if not hmac.compare_digest(supplied_token, server.lan_token):
+            self._json(401, {"error": "A valid bearer token is required."})
+            return False
+        return True
+
+    def do_OPTIONS(self) -> None:
+        if self.path != "/api/scan-configs":
+            self._json(404, {"error": "Not found."})
+            return
+        server = self.server
+        origin = self.headers.get("Origin", "")
+        if not isinstance(server, ScannerServer) or origin not in server.pwa_origins:
+            self._json(403, {"error": "This PWA origin is not allowed."})
+            return
+        requested_headers = {
+            header.strip().lower()
+            for header in self.headers.get("Access-Control-Request-Headers", "").split(",")
+            if header.strip()
+        }
+        if (
+            self.headers.get("Access-Control-Request-Method") != "POST"
+            or not requested_headers.issubset({"authorization", "content-type"})
+        ):
+            self._json(403, {"error": "The requested PWA API method or headers are not allowed."})
+            return
+        self._cors_origin = origin
+        self._send(204, b"", "text/plain; charset=utf-8")
 
     def do_GET(self) -> None:
         if self.path == "/api/health":
@@ -172,7 +257,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if self.path == "/api/scan-configs":
-            self._scan_remote_configs()
+            if self.headers.get("Origin"):
+                if self._pwa_api_request():
+                    self._scan_remote_configs()
+            elif self._lan_api_request():
+                self._scan_remote_configs()
             return
         if not self._local_request():
             return
@@ -205,18 +294,16 @@ class Handler(BaseHTTPRequestHandler):
         self._json(200, {"channels": channels, "results": results})
 
     def _scan_remote_configs(self) -> None:
-        if not self._lan_api_request():
-            return
         try:
             data = self._read_json()
             channels = parse_channels(data["channels"])
         except ValueError as exc:
             self._json(400, {"error": str(exc)})
             return
-        if len(channels) > MAX_LAN_API_CHANNELS:
+        if len(channels) > MAX_SCANNER_API_CHANNELS:
             self._json(
                 400,
-                {"error": f"Scan no more than {MAX_LAN_API_CHANNELS} channels per LAN request."},
+                {"error": f"Scan no more than {MAX_SCANNER_API_CHANNELS} channels per scanner API request."},
             )
             return
 
@@ -288,18 +375,31 @@ def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
         raise RuntimeError(
             "V2SYNC_LAN_TOKEN must contain 32 to 512 printable ASCII characters."
         )
+    pwa_origins = parse_pwa_origins(os.environ.get("V2SYNC_PWA_ORIGINS", ""))
+    if pwa_origins and not lan_token:
+        raise RuntimeError(
+            "V2SYNC_PWA_ORIGINS requires V2SYNC_LAN_TOKEN with at least "
+            "32 printable ASCII characters."
+        )
     if not bind_address.is_loopback and not lan_token:
         raise RuntimeError(
             "Binding beyond loopback requires V2SYNC_LAN_TOKEN with at least "
             "32 printable ASCII characters."
         )
-    with ScannerServer((host, port), Handler, lan_token=lan_token) as server:
+    with ScannerServer(
+        (host, port),
+        Handler,
+        lan_token=lan_token,
+        pwa_origins=pwa_origins,
+    ) as server:
         print(
             f"Public channel scanner: http://{host}:{port}/",
             flush=True,
         )
         if lan_token:
             print("LAN API enabled. Use a private-network address and bearer token.", flush=True)
+        if pwa_origins:
+            print("PWA API enabled for configured HTTPS origins.", flush=True)
         print("Press Ctrl+C to stop the local server.", flush=True)
         try:
             server.serve_forever()

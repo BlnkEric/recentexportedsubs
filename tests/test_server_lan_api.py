@@ -8,14 +8,19 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from gui.server import Handler, ScannerServer, is_private_ip
+from gui.server import Handler, ScannerServer, is_private_ip, parse_pwa_origins
 
 TOKEN = "test-token-" + ("x" * 32)
 
 
 class LanApiTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.server = ScannerServer(("127.0.0.1", 0), Handler, lan_token=TOKEN)
+        self.server = ScannerServer(
+            ("127.0.0.1", 0),
+            Handler,
+            lan_token=TOKEN,
+            pwa_origins=frozenset({"https://pwa.example"}),
+        )
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.url = f"http://127.0.0.1:{self.server.server_port}"
@@ -72,6 +77,84 @@ class LanApiTests(unittest.TestCase):
             base64.b64decode(result["subscription_b64"]).decode("utf-8"),
             "\n".join(configs),
         )
+
+    def test_scans_for_an_allowlisted_pwa_origin(self) -> None:
+        configs = ["vless://first@example.com:443"]
+        with patch("gui.server.sources.web_configs", return_value=configs):
+            status, response = self.request(
+                "/api/scan-configs",
+                token=TOKEN,
+                body={"channels": "@samplechannel"},
+                origin="https://pwa.example",
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(response["results"][0]["configs"], configs)
+
+    def test_pwa_still_requires_the_bearer_token(self) -> None:
+        with patch("gui.server.sources.web_configs") as fetch:
+            status, response = self.request(
+                "/api/scan-configs",
+                body={"channels": "@samplechannel"},
+                origin="https://pwa.example",
+            )
+        self.assertEqual(status, 401)
+        self.assertIn("bearer token", response["error"])
+        fetch.assert_not_called()
+
+    def test_rejects_unlisted_pwa_origins_before_fetching(self) -> None:
+        with patch("gui.server.sources.web_configs") as fetch:
+            status, _ = self.request(
+                "/api/scan-configs",
+                token=TOKEN,
+                body={"channels": "@samplechannel"},
+                origin="https://other.example",
+            )
+        self.assertEqual(status, 403)
+        fetch.assert_not_called()
+
+    def test_pwa_preflight_allows_only_scan_request_headers(self) -> None:
+        request = Request(
+            self.url + "/api/scan-configs",
+            method="OPTIONS",
+            headers={
+                "Origin": "https://pwa.example",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            },
+        )
+        with urlopen(request, timeout=3) as response:
+            self.assertEqual(response.status, 204)
+            self.assertEqual(
+                response.headers["Access-Control-Allow-Origin"],
+                "https://pwa.example",
+            )
+            self.assertEqual(
+                response.headers["Access-Control-Allow-Headers"],
+                "Authorization, Content-Type",
+            )
+
+    def test_pwa_preflight_rejects_unlisted_headers(self) -> None:
+        request = Request(
+            self.url + "/api/scan-configs",
+            method="OPTIONS",
+            headers={
+                "Origin": "https://pwa.example",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,x-custom",
+            },
+        )
+        with self.assertRaises(HTTPError) as error:
+            urlopen(request, timeout=3)
+        self.assertEqual(error.exception.code, 403)
+
+    def test_pwa_origin_parser_requires_https_origins_without_paths(self) -> None:
+        self.assertEqual(
+            parse_pwa_origins(" https://pwa.example:443,https://scanner.example:8443 "),
+            frozenset({"https://pwa.example", "https://scanner.example:8443"}),
+        )
+        for value in ("http://pwa.example", "https://pwa.example/app", "https://user@pwa.example"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                parse_pwa_origins(value)
 
     def test_rejects_invalid_channel_before_fetching(self) -> None:
         with patch("gui.server.sources.web_configs") as fetch:

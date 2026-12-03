@@ -1,0 +1,46 @@
+name: pwa-release
+
+on:
+  push:
+    tags:
+      - "pwa-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install project dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Test and validate
+        run: |
+          python -m unittest discover -s tests -v
+          python -m scripts.validate_subscriptions
+          python -m scripts.build_pages --output site
+
+      - name: Package standalone PWA
+        run: |
+          mkdir pwa-release
+          cp -R site/app/. pwa-release/
+          (cd pwa-release && zip -qr "../recent-exported-subs-${GITHUB_REF_NAME}.zip" .)
+          sha256sum "recent-exported-subs-${GITHUB_REF_NAME}.zip" \
+            > "recent-exported-subs-${GITHUB_REF_NAME}.zip.sha256"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "recent-exported-subs-${GITHUB_REF_NAME}.zip" \
+            "recent-exported-subs-${GITHUB_REF_NAME}.zip.sha256" \
+            --title "Recent Exported Subs PWA $GITHUB_REF_NAME" \
+            --notes-file pwa/README.md
