@@ -6,8 +6,9 @@ copy discovered config links, or use an optional self-hosted scanner API.
 
 ## Build
 
-Requirements: JDK 25, Android SDK platform 36, Gradle 9.9.3, Android Gradle
-Plugin 9.5.3, and Kotlin Android plugin 2.5.0.
+Requirements: JDK 25, Android SDK platform 36, Gradle 9.9.3, and Android
+Gradle Plugin 9.5.3. AGP 9 provides built-in Kotlin support, so this project
+does not apply the separate Kotlin Android plugin.
 
 For an owner-local JDK 25 install without changing Ubuntu system packages:
 
