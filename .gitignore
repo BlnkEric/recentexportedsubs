@@ -7,6 +7,8 @@ __pycache__/
 *.session
 *.session-*
 *.session-journal
+/session
+/session-*
 v2sync.db
 v2sync.db-*
 logs/
@@ -24,6 +26,7 @@ PROGRESS.local.md
 # Generated subscription output. Keep only the encoded files in the publishing repo.
 subs/*.plain.txt
 subs/*.tmp
+site/
 
 # Editor and OS noise.
 .vscode/

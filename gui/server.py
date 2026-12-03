@@ -1,11 +1,17 @@
 """Loopback-only HTTP server for the public-channel scanner UI."""
 from __future__ import annotations
 
+import base64
+import hmac
+import ipaddress
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from requests.exceptions import RequestException
 
 from v2sync import sources
 
@@ -13,11 +19,33 @@ from .channels import CHANNELS_FILE, load_channels, parse_channels, save_channel
 
 WEB_DIR = Path(__file__).parent / "web"
 MAX_BODY_BYTES = 16_384
+MAX_LAN_API_CHANNELS = 10
+MAX_REMOTE_CONFIGS_PER_CHANNEL = 200
+MAX_REMOTE_CONFIG_BYTES = 4 * 1024 * 1024
+MAX_REMOTE_URI_BYTES = 8_192
+REQUEST_ERRORS = (RequestException, RuntimeError, OSError, UnicodeError, ValueError)
+
+
+def is_private_ip(value: str) -> bool:
+    try:
+        address = ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return address.is_private or address.is_loopback or address.is_link_local
 
 
 class ScannerServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        request_handler_class: type[BaseHTTPRequestHandler],
+        lan_token: str | None = None,
+    ) -> None:
+        self.lan_token = lan_token
+        super().__init__(server_address, request_handler_class)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -61,7 +89,33 @@ class Handler(BaseHTTPRequestHandler):
                 return False
         return True
 
+    def _lan_api_request(self) -> bool:
+        server = self.server
+        if not isinstance(server, ScannerServer) or not server.lan_token:
+            self._json(403, {"error": "LAN API access is not enabled."})
+            return False
+
+        peer = self.client_address[0].split("%", 1)[0]
+        host_header = self.headers.get("Host", "").split(":", 1)[0].strip("[]")
+        if not is_private_ip(peer) or not is_private_ip(host_header):
+            self._json(403, {"error": "LAN API access requires a private network address."})
+            return False
+        if self.headers.get("Origin"):
+            self._json(403, {"error": "Browser-origin requests are not accepted by the LAN API."})
+            return False
+
+        authorization = self.headers.get("Authorization", "")
+        supplied_token = authorization.removeprefix("Bearer ")
+        if not hmac.compare_digest(supplied_token, server.lan_token):
+            self._json(401, {"error": "A valid bearer token is required."})
+            return False
+        return True
+
     def do_GET(self) -> None:
+        if self.path == "/api/health":
+            if self._lan_api_request():
+                self._json(200, {"status": "ok"})
+            return
         if not self._local_request():
             return
         if self.path == "/api/channels":
@@ -117,6 +171,9 @@ class Handler(BaseHTTPRequestHandler):
             }
 
     def do_POST(self) -> None:
+        if self.path == "/api/scan-configs":
+            self._scan_remote_configs()
+            return
         if not self._local_request():
             return
         if self.path not in {"/api/channels", "/api/scan"}:
@@ -142,18 +199,107 @@ class Handler(BaseHTTPRequestHandler):
         try:
             with ThreadPoolExecutor(max_workers=4) as executor:
                 results = list(executor.map(self._scan_one, channels))
-        except Exception as exc:
+        except REQUEST_ERRORS as exc:
             self._json(502, {"error": f"Channel scan failed: {type(exc).__name__}: {exc}"})
             return
         self._json(200, {"channels": channels, "results": results})
 
+    def _scan_remote_configs(self) -> None:
+        if not self._lan_api_request():
+            return
+        try:
+            data = self._read_json()
+            channels = parse_channels(data["channels"])
+        except ValueError as exc:
+            self._json(400, {"error": str(exc)})
+            return
+        if len(channels) > MAX_LAN_API_CHANNELS:
+            self._json(
+                400,
+                {"error": f"Scan no more than {MAX_LAN_API_CHANNELS} channels per LAN request."},
+            )
+            return
+
+        try:
+            with ThreadPoolExecutor(max_workers=4) as executor:
+                results = list(executor.map(self._scan_remote_one, channels))
+        except Exception as exc:
+            self._json(502, {"error": f"Channel scan failed: {type(exc).__name__}: {exc}"})
+            return
+        total_bytes = sum(
+            len("\n".join(result.get("configs", [])).encode("utf-8"))
+            for result in results
+        )
+        if total_bytes > MAX_REMOTE_CONFIG_BYTES:
+            self._json(413, {"error": "Results exceed the 4 MiB response limit. Scan fewer channels."})
+            return
+        self._json(200, {"channels": channels, "results": results})
+
+    @staticmethod
+    def _scan_remote_one(channel: str) -> dict:
+        try:
+            found = list(dict.fromkeys(sources.web_configs(channel)))
+            configs = []
+            used_bytes = 0
+            truncated = False
+            for config in found:
+                encoded_size = len(config.encode("utf-8"))
+                if encoded_size > MAX_REMOTE_URI_BYTES:
+                    truncated = True
+                    continue
+                if len(configs) >= MAX_REMOTE_CONFIGS_PER_CHANNEL:
+                    truncated = True
+                    break
+                configs.append(config)
+                used_bytes += encoded_size
+                if used_bytes > MAX_REMOTE_CONFIG_BYTES:
+                    truncated = True
+                    configs.pop()
+                    break
+            payload = "\n".join(configs).encode("utf-8")
+            return {
+                "channel": channel,
+                "status": "LIMITED" if truncated else "OK",
+                "detail": "Some links were omitted by response limits." if truncated else None,
+                "cfg_hits": len(configs),
+                "configs": configs,
+                "subscription_b64": base64.b64encode(payload).decode("ascii"),
+            }
+        except REQUEST_ERRORS as exc:
+            return {
+                "channel": channel,
+                "status": "ERROR",
+                "detail": f"{type(exc).__name__}: {exc}",
+                "configs": [],
+            }
+
 
 def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
-    with ScannerServer((host, port), Handler) as server:
+    host = os.environ.get("V2SYNC_GUI_HOST", host)
+    lan_token = os.environ.get("V2SYNC_LAN_TOKEN")
+    bind_address = ipaddress.ip_address(host)
+    if not isinstance(bind_address, ipaddress.IPv4Address):
+        raise RuntimeError("The scanner currently supports IPv4 bind addresses only.")
+    if lan_token and (
+        len(lan_token) < 32
+        or len(lan_token) > 512
+        or any(character < "!" or character > "~" for character in lan_token)
+    ):
+        raise RuntimeError(
+            "V2SYNC_LAN_TOKEN must contain 32 to 512 printable ASCII characters."
+        )
+    if not bind_address.is_loopback and not lan_token:
+        raise RuntimeError(
+            "Binding beyond loopback requires V2SYNC_LAN_TOKEN with at least "
+            "32 printable ASCII characters."
+        )
+    with ScannerServer((host, port), Handler, lan_token=lan_token) as server:
         print(
-            f"Public channel scanner: http://127.0.0.1:{port}/",
+            f"Public channel scanner: http://{host}:{port}/",
             flush=True,
         )
+        if lan_token:
+            print("LAN API enabled. Use a private-network address and bearer token.", flush=True)
         print("Press Ctrl+C to stop the local server.", flush=True)
         try:
             server.serve_forever()

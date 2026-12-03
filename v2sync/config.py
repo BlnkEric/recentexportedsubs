@@ -57,7 +57,10 @@ GITHUB_SUB_COUNT = 16
 WEB_PREVIEW_BASE = "https://t.me/s/{channel}"
 
 # --- tester --------------------------------------------------------------
-XRAY_BIN = HOME / "Downloads" / "Compressed" / "v2rayN-linux-64" / "bin" / "xray" / "xray"
+XRAY_BIN = Path(
+    os.environ.get("V2SYNC_XRAY_BIN", "").strip()
+    or HOME / "Downloads" / "Compressed" / "v2rayN-linux-64" / "bin" / "xray" / "xray"
+).expanduser()
 TCP_TIMEOUT = 1.5
 REAL_TIMEOUT = 6.0
 TEST_URL = "http://www.gstatic.com/generate_204"

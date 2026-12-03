@@ -19,17 +19,34 @@ from .extract import extract, html_to_text
 
 PROXIES = {"http": C.SOCKS_URL, "https": C.SOCKS_URL} if C.SOCKS_URL else None
 HDRS = {"User-Agent": C.USER_AGENT}
+MAX_WEB_PREVIEW_BYTES = 4 * 1024 * 1024
 
 DEAD_LINES = ("#$#", "profile-title: delete")
 
 
 # ---------------------------------------------------------------- web ----
+def _read_web_preview(response: requests.Response) -> str:
+    body = bytearray()
+    for chunk in response.iter_content(chunk_size=64 * 1024):
+        body.extend(chunk)
+        if len(body) > MAX_WEB_PREVIEW_BYTES:
+            raise RuntimeError(
+                f"Telegram preview exceeds the {MAX_WEB_PREVIEW_BYTES}-byte limit"
+            )
+    return bytes(body).decode(response.encoding or "utf-8", errors="replace")
+
+
 def web_page(channel: str, limit: int = 0) -> str:
     """Plain text of a public channel's recent messages via the t.me/s preview."""
-    r = requests.get(C.WEB_PREVIEW_BASE.format(channel=channel), proxies=PROXIES,
-                     headers=HDRS, timeout=25)
-    r.raise_for_status()
-    body = r.text
+    with requests.get(
+        C.WEB_PREVIEW_BASE.format(channel=channel),
+        proxies=PROXIES,
+        headers=HDRS,
+        timeout=25,
+        stream=True,
+    ) as response:
+        response.raise_for_status()
+        body = _read_web_preview(response)
     if "If you have Telegram, you can contact" in body:
         raise RuntimeError(f"{channel}: private or does not exist")
     text = html_to_text(body)
@@ -43,10 +60,7 @@ def web_configs(channel: str) -> list[str]:
 def web_latest_link(channel: str, pattern: str) -> str | None:
     """Most recent message containing a link matching `pattern` (page order is
     oldest -> newest, so the last hit is the latest post)."""
-    body = requests.get(C.WEB_PREVIEW_BASE.format(channel=channel), proxies=PROXIES,
-                        headers=HDRS, timeout=25).text
-    text = html_to_text(body)
-    hits = re.findall(pattern, text)
+    hits = re.findall(pattern, web_page(channel))
     return hits[-1] if hits else None
 
 
@@ -55,11 +69,16 @@ def web_activity(channel: str, window_h: int = 48) -> dict:
     how many config URIs the preview page contains."""
     import datetime as dtm
 
-    r = requests.get(C.WEB_PREVIEW_BASE.format(channel=channel), proxies=PROXIES,
-                     headers=HDRS, timeout=25)
-    if r.status_code != 200:
-        return {"channel": channel, "status": f"HTTP{r.status_code}"}
-    body = r.text
+    with requests.get(
+        C.WEB_PREVIEW_BASE.format(channel=channel),
+        proxies=PROXIES,
+        headers=HDRS,
+        timeout=25,
+        stream=True,
+    ) as response:
+        if response.status_code != 200:
+            return {"channel": channel, "status": f"HTTP{response.status_code}"}
+        body = _read_web_preview(response)
     title = re.search(r"<title>(.*?)</title>", body, re.S)
     title = html.unescape(title.group(1).replace(" – Telegram", "")).strip() if title else "?"
     if "If you have Telegram, you can contact" in body:

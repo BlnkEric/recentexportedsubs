@@ -114,7 +114,10 @@ button:disabled {
 
 .theme-toggle {
   min-height: 2.75rem;
-  padding: 0.45rem 0.8rem;
+  min-width: 2.75rem;
+  display: grid;
+  place-items: center;
+  padding: 0.45rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--surface);
@@ -123,6 +126,20 @@ button:disabled {
 
 .theme-toggle:hover {
   background: var(--soft);
+}
+
+.theme-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.theme-icon[hidden] {
+  display: none;
 }
 
 main {

@@ -1,153 +1,235 @@
 # Public Sub Scanner
 
-A Linux-first, self-hosted tool for inspecting public Telegram channels and
-collecting, checking, and publishing proxy subscription links. The channel
-scanner is an optional browser UI. The existing background collector is a
-separate command-line service.
+A Linux-first tool for checking public Telegram channel previews and using
+published proxy subscription files. The repository contains a browser scanner,
+a native Android client, an optional self-hosted collector, and the subscription
+files published at its root.
 
-## Start the channel scanner
+The scanner and collector are separate. The scanner checks public previews on
+request. The collector stores candidates locally, runs limited connectivity
+checks, and can publish files when the owner explicitly runs its publisher.
 
-Requirements: Ubuntu or another Linux system, Python 3.10 or later, and a
-browser. The scanner uses only Python's standard library and the existing
-project dependencies.
+## Linux quick start
 
-```bash
-python3 -m venv venv
-env -u PYTHONPATH venv/bin/python -m pip install -r requirements.txt
-venv/bin/python run_sync.py gui
-```
-
-Open `http://127.0.0.1:8765/`. Press Ctrl+C in the terminal to stop the
-scanner. It listens only on the local computer.
-
-Enter one public Telegram channel username or public link per line. For
-example, `@channelname` or `https://t.me/channelname`. Private invite links,
-message links, non-Telegram links, and malformed names are rejected before a
-scan starts. Save or scan to store the channel list in
-`~/.config/recentexportedsubs/channels.json` with owner-only file permissions.
-
-The scanner reads the public `t.me/s/` web preview. It reports the preview
-title, visible post timestamps, recent post count, and count of proxy URI
-strings in that preview. It does not join channels, download arbitrary
-subscription links, test proxies, or claim that a server works.
-
-## Existing collector and publisher
-
-`groups.json` describes the configured source groups and their polling modes.
-The `v2sync` package collects public preview text, subscription links, selected
-files, and optional Telegram sources; extracts supported configuration URI
-formats; records candidates in SQLite; tests them; and writes one base64
-subscription per group under `subs/`. The `Export` subscription combines the
-group results. These operations are independent of the channel scanner.
-
-Useful commands:
+On Ubuntu, install Python, Git, and virtual-environment support:
 
 ```bash
-venv/bin/python run_sync.py activity
-venv/bin/python run_sync.py stats
-venv/bin/python run_sync.py sync --no-push
-venv/bin/python run_sync.py export
+sudo apt update
+sudo apt install python3 python3-venv git
 ```
 
-Do not run `sync` or start the watcher until source access and the proxy have
-been configured and checked. `v2sync/config.py` reads an optional SOCKS URL
-from `V2SYNC_SOCKS_URL`; without it, HTTP requests go direct. Telegram login is
-optional and needs `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` in the environment.
-Copy `.env.example` as a reference, but this project does not automatically load
-`.env` files.
-
-`ctl.sh` controls the background watcher. Its start, stop, and restart commands
-are specific to this owner's existing checkout and home paths, so they are not
-a general installation method. Review its settings before using it on a
-different computer. To stop the current owner's watcher, run:
+Clone and start the browser scanner:
 
 ```bash
-bash ctl.sh stop
+git clone https://github.com/BlnkEric/recentexportedsubs.git
+cd recentexportedsubs
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python run_sync.py gui
 ```
 
-To publish new subscriptions, `deploy_export.sh` copies `subs/*.txt` and
-`subs/index.json` to `~/recentexportedsubs` and pushes to the configured GitHub
-remote. Publishing requires a healthy clone and GitHub SSH access. The current
-owner's local publisher clone is damaged. Do not publish until it has been
-repaired and the source exports reviewed.
+Open <http://127.0.0.1:8765/>. Stop the server with Ctrl+C. It listens only on
+the current computer unless LAN binding is deliberately enabled below.
 
-## Command names and aliases
+Enter one public Telegram username or public link per line, such as
+`@channelname` or `https://t.me/channelname`. Private invite links, message
+links, non-Telegram URLs, and malformed names are rejected. The browser scanner
+stores its channel list in
+`~/.config/recentexportedsubs/channels.json` with owner-only permissions.
 
-The generic command installed by this project is `subscan`. `v2sync` remains a
-compatibility command for existing installations.
+It reads Telegram's public `t.me/s/` preview and reports visible post activity
+and the number of configuration URI strings. It does not join channels, follow
+arbitrary links, test proxies, or certify configurations as safe.
+
+## Android app
+
+The native Kotlin app is in [`android/`](./android/). It can:
+
+- Read the public catalog from `index.json` and copy a raw subscription URL.
+- Scan public Telegram previews directly from the phone.
+- Copy visible configuration URI links to the clipboard.
+- Optionally send a scan to the owner's Linux service.
+
+The app does not create a hosted subscription URL on the phone. A copied list
+of configuration URIs is content, not a URL that a client can poll. Use a
+compatible client's clipboard import for copied links, or use one of the
+repository's public subscription URLs.
+
+The Android workflow runs its unit tests, builds an installable debug APK, and
+uploads it as a 30-day Actions artifact. To download it, open the repository's
+**Actions** tab, choose a successful **Android client** run, and download
+`recent-exported-subs-android-debug`. The APK is for testing and carries the
+debug signing key, not a project release key. A stable public release needs a
+signing key controlled by the owner; never commit that key or its passwords.
+See [`android/README.md`](./android/README.md) for build and integration notes.
+
+## Optional phone-to-Linux service
+
+By default the Python server binds to `127.0.0.1`, and the Android app scans
+public previews itself. To let the app use the Linux machine, configure a
+private-network bind and a strong token in the same terminal before starting
+the GUI:
 
 ```bash
-subscan start
-subscan stop
-subscan status
-subscan gui
-subscan activity
+export V2SYNC_GUI_HOST=0.0.0.0
+export V2SYNC_LAN_TOKEN="$(openssl rand -hex 32)"
+.venv/bin/python run_sync.py gui
 ```
 
-These are the aliases used by the local setup:
+`0.0.0.0` listens on all IPv4 interfaces. Find the Linux machine's private
+address with `hostname -I`; enter that address and port `8765` in the Android
+app, along with the token generated above. Check the app's HTTP warning only
+when you trust every device on that Wi-Fi network. Plain HTTP lets those
+devices observe the bearer token and returned configuration links. The token
+does not encrypt traffic. Prefer a correctly configured HTTPS reverse proxy
+that forwards the Authorization header and uses a private upstream address.
+
+The LAN API is disabled unless a token with at least 32 printable ASCII
+characters is configured. It accepts only private-network clients, requires
+bearer authentication, rejects browser-origin requests, validates channel
+names again, and limits each request to 10 channels, 200 links per channel,
+4 MiB of configuration data, and 4 MiB per Telegram preview. It exposes only
+the authenticated health and scan endpoints to remote clients. The browser UI
+and saved channel-list endpoints remain loopback-only.
+
+The app does not discover services automatically and does not store the bearer
+token. HTTPS connections retain normal certificate validation. Do not expose
+the scanner directly to the public internet or treat a token over HTTP as
+protection from other devices on the network.
+
+## Published subscriptions
+
+The root `index.json` lists subscription groups and counts. Each listed `.txt`
+file contains a base64-encoded list of configuration URI lines. For example:
+
+- Catalog: <https://raw.githubusercontent.com/BlnkEric/recentexportedsubs/main/index.json>
+- Combined subscription: <https://raw.githubusercontent.com/BlnkEric/recentexportedsubs/main/Export.txt>
+
+These are public files. Entries can contain server addresses, UUIDs, passwords,
+and other connection credentials. Anyone with repository access can copy them.
+Check the source and your right to redistribute it before publishing.
+
+## Optional collector and publishing
+
+`groups.json` describes the collector's configured groups and polling modes.
+The `v2sync` package reads sources, extracts supported URI schemes, stores
+candidates in a local SQLite database, runs TCP or Xray connectivity checks,
+and exports base64 files under `subs/`. The command-line collector is not
+required to use the browser or Android scanner.
+
+Useful one-shot commands:
 
 ```bash
-alias subscan-up='subscan start'
-alias subscan-down='subscan stop'
-alias subscan-status='subscan status'
-alias subscan-log='subscan logs'
-alias subscan-once='subscan once'
+.venv/bin/python run_sync.py activity
+.venv/bin/python run_sync.py stats
+.venv/bin/python run_sync.py sync --no-push
+.venv/bin/python run_sync.py export
 ```
 
-The aliases are optional. Anyone installing the project can choose names that
-fit their shell, or add only the commands they use. `v2up`, `v2down`, `v2st`,
-`v2log`, `v2once`, and `v2sync-once` remain as compatibility aliases for
-existing users.
+`sync` can contact configured channels and URLs, run connectivity checks, and
+write local subscription files. Review the configured sources before running
+it. `watch` continues polling and publishes by default; do not start it unless
+you intend to enable that background activity.
 
-## Security and privacy
+The publisher copies only files named in `subs/index.json` to a separate Git
+checkout and pushes them to `main`. Configure that checkout with
+`V2SYNC_PUBLISH_DIR` if it is not at `~/recentexportedsubs`:
 
-- This is a collector for public configuration material, not a trusted proxy
-  service. Collected URIs can contain access credentials, server IP addresses,
-  UUIDs, passwords, or other sensitive connection details.
-- Publishing a subscription makes its content available to anyone who can
-  read the public repository. Assume every published entry is public and
-  copyable. Do not publish private endpoints, personal credentials, or
-  configurations whose owner has not permitted redistribution.
-- A TCP connection or HTTP probe only checks limited reachability at a point
-  in time. It does not establish that a node is safe, private, trustworthy,
-  fast, or free of traffic inspection.
-- The scanner accepts only public Telegram channel names and first-party
-  `t.me` links. It does not fetch caller-supplied URLs. The UI binds to
-  `127.0.0.1`, restricts requests to loopback host names, limits input size,
-  and stores its channel list outside this project with owner-only file
-  permissions. It has no login: do not expose the port through a proxy,
-  firewall, tunnel, or public network.
-- Public scanning sends channel usernames to Telegram to fetch their public
-  preview. The UI does not need Telegram credentials or a Telethon session.
-- Telegram API credentials and login sessions are sensitive. Keep them out of
-  Git, shell history, screenshots, and logs. Existing legacy files previously
-  contained a Telegram API hash. Rotate those Telegram app credentials before
-  using Telegram login again.
-- `v2sync` can contact configured channels, download source responses, launch
-  a local Xray process for checks, and generate text files containing proxy
-  credentials. Read each source and output before publishing. Malformed or
-  malicious upstream data must be treated as untrusted.
-- The program does not validate the legality or redistribution rights of
-  third-party channel content. Follow the relevant channel terms and applicable
-  law.
+```bash
+git clone --branch main \
+  git@github.com:BlnkEric/recentexportedsubs.git \
+  "$HOME/recentexportedsubs-publisher"
+export V2SYNC_PUBLISH_DIR="$HOME/recentexportedsubs-publisher"
+.venv/bin/python run_sync.py push
+```
 
-## Project essentials
+Publishing requires GitHub write access and a healthy checkout. Review the
+generated files before pushing. The current workflow does not collect new
+Telegram data or publish subscription content by itself.
 
-| Path | Purpose |
+The optional collector settings are environment variables:
+
+- `V2SYNC_SOCKS_URL`: optional `socks5://` or `socks5h://` proxy URL.
+- `V2SYNC_XRAY_BIN`: path to an Xray executable for real connectivity checks.
+- `TELEGRAM_API_ID` and `TELEGRAM_API_HASH`: needed only for Telegram login
+  features. Keep them out of source control, logs, screenshots, and shell
+  history.
+
+`.env.example` lists variable names, but the project does not automatically
+load `.env` files.
+
+## GitHub Actions and the stopped publishing
+
+The workflow [`publish-subs.yml`](./.github/workflows/publish-subs.yml) runs
+Python tests, validates the root subscription files and their index counts,
+and builds a static catalog preview on pushes and pull requests. It does not
+fetch channels or publish new configs. A GitHub Pages deployment is an
+optional manual dispatch. For it to succeed, repository Settings > Pages must
+be configured to deploy from **GitHub Actions**.
+
+The earlier Pages run failed after its build because Pages had not been enabled
+for Actions. That 404 is separate from the stale subscription files. The
+reported publishing gap also had a local publisher checkout with a missing Git
+object database; the watcher logged `fatal: not a git repository` when it
+tried to push. A clone failure prevents publishing even when local exports
+succeed. Repairing the checkout or using a fresh publisher clone is required
+before pushing.
+
+The Android workflow in `.github/workflows/android.yml` tests and builds the
+native debug APK independently. See the run-specific artifact for downloads.
+
+## Logs and local data
+
+The collector's SQLite database, logs, state files, Telegram sessions, Python
+environments, and local progress guides are ignored by Git. No log files are
+tracked. `logs/` can grow locally; review or rotate it on the machine that runs
+the watcher. Generated root subscription files are intentionally tracked
+because they are the public product.
+
+Before sharing terminal output or a video, remove Telegram credentials,
+subscription URIs, proxy addresses, UUIDs, passwords, private IP addresses,
+session identifiers, and tokens. Do not include the local database or logs in
+screenshots or uploads.
+
+## Security boundaries
+
+- Public preview scanning sends the channel name to Telegram. It does not need
+  Telegram API credentials or join a channel.
+- A syntactically valid URI or a responsive TCP endpoint is not evidence that
+  a proxy is safe, private, reliable, or suitable for sensitive traffic.
+- Connectivity checks do not inspect server ownership, traffic handling,
+  configuration provenance, or redistribution permissions.
+- Published URI files can expose credentials and are copyable. Do not publish
+  personal credentials, private endpoints, or data without redistribution
+  permission.
+- Public channel contents and subscription entries are untrusted input. Review
+  sources and exports; do not import unknown proxies for sensitive activity.
+- The browser UI stores only the entered channel names locally. The Android app
+  stores the channel list and service address on the device, but not the LAN
+  token. Copied configuration links remain in the system clipboard until
+  replaced.
+- The legacy collector can run Xray and test connections against third-party
+  nodes. Use it only when you understand the sources and the data it will
+  process. A successful test does not make a node trustworthy.
+- Follow Telegram's terms and applicable law. This project does not grant
+  permission to redistribute channel content.
+
+## Project map
+
+| Path | Responsibility |
 |---|---|
-| `gui/` | Loopback browser interface and public-channel scanner |
-| `groups.json` | Collector source groups and polling behavior |
-| `v2sync/sources.py` | Public, file, HTTP, GitHub, and optional Telegram collectors |
-| `v2sync/extract.py` | Proxy URI extraction and identity helpers |
-| `v2sync/tester.py` | TCP and Xray-based connectivity checks |
-| `v2sync/store.py` | Local SQLite store and result states |
-| `v2sync/export.py` | Base64 subscription export generation |
-| `deploy_export.sh` | Copy generated subscriptions into a Git publisher clone |
-| `ctl.sh` | Owner-specific watcher controls |
-| `.env.example` | Optional credentials/proxy variable names |
-| `TASKS.local.md`, `PROGRESS.local.md` | Owner's ignored local task and progress notes |
-
-This workspace is currently only a folder, not a Git checkout. Source changes
-cannot be committed or pushed from it. The separate publisher checkout and
-GitHub Actions issues are documented in the local progress notes until the
-owner supplies a proper source checkout and the publisher clone is restored.
+| `gui/` | Loopback browser UI, channel validation, and local scanner API |
+| `gui/web/` | Browser markup, styles, interaction, and theme toggle |
+| `android/` | Native Kotlin app, public catalog, Telegram preview scanner, LAN API client |
+| `groups.json` | Collector source groups and collection modes |
+| `v2sync/config.py` | Paths, optional proxy and Telegram credentials, Xray settings |
+| `v2sync/sources.py` | Public Telegram, HTTP, GitHub, and file source access |
+| `v2sync/extract.py` | Supported configuration URI extraction and identity helpers |
+| `v2sync/store.py` | Local SQLite store and configuration status |
+| `v2sync/tester.py` | TCP checks and optional Xray-based checks |
+| `v2sync/runner.py` | Collect, test, prune, export, and watcher orchestration |
+| `v2sync/export.py` | Base64 subscription files and local index generation |
+| `scripts/validate_subscriptions.py` | Published file format and index validation |
+| `scripts/build_pages.py` | Static catalog preview builder |
+| `deploy_export.sh` | Copy indexed local exports to a publisher checkout and push |
+| `.github/workflows/` | Subscription validation and Android test/build pipelines |

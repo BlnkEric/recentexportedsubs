@@ -8,6 +8,8 @@ const results = document.querySelector("#results");
 const saveButton = document.querySelector("#save-button");
 const scanButton = document.querySelector("#scan-button");
 const themeButton = document.querySelector("#theme-toggle");
+const sunIcon = themeButton.querySelector(".theme-icon-sun");
+const moonIcon = themeButton.querySelector(".theme-icon-moon");
 const themeKey = "recentexportedsubs-theme";
 
 function setMessage(text, kind = "") {
@@ -138,7 +140,10 @@ function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const isDark = theme === "dark";
   themeButton.setAttribute("aria-pressed", String(isDark));
-  themeButton.textContent = isDark ? "Use light theme" : "Use dark theme";
+  themeButton.title = isDark ? "Switch to light theme" : "Switch to dark theme";
+  themeButton.setAttribute("aria-label", themeButton.title);
+  sunIcon.hidden = !isDark;
+  moonIcon.hidden = isDark;
 }
 
 const savedTheme = localStorage.getItem(themeKey);
