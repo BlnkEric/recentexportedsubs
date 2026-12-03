@@ -1,0 +1,32 @@
+# secrets & runtime state — never publish
+venv/
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.session
+*.session-*
+*.session-journal
+v2sync.db
+v2sync.db-*
+logs/
+state/*
+!state/.gitkeep
+gui/state/
+*.log
+*.swp
+*.swo
+
+# Local task tracking requested for this workspace.
+TASKS.local.md
+PROGRESS.local.md
+
+# Generated subscription output. Keep only the encoded files in the publishing repo.
+subs/*.plain.txt
+subs/*.tmp
+
+# Editor and OS noise.
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

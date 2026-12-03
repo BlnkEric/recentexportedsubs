@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Public channel scanner | Recent Exported Subs</title>
+    <link rel="stylesheet" href="/app.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to scanner</a>
+    <header class="topbar">
+      <a class="wordmark" href="/" aria-label="Recent Exported Subs scanner home">
+        <span class="wordmark-mark" aria-hidden="true">re</span>
+        <span>Recent Exported Subs</span>
+      </a>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">
+        Use dark theme
+      </button>
+    </header>
+
+    <main id="main">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">PUBLIC CHANNELS</p>
+        <h1 id="page-title">Check a channel before you follow it.</h1>
+        <p class="intro-copy">
+          Add public Telegram channels by name or link. See recent activity and
+          whether their visible posts contain configuration links.
+        </p>
+      </section>
+
+      <section class="scanner" aria-labelledby="channels-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-number">01</p>
+            <h2 id="channels-title">Your channel list</h2>
+          </div>
+          <p class="section-note">Names stay on this computer.</p>
+        </div>
+
+        <form id="channel-form">
+          <label for="channel-input">Public Telegram channels</label>
+          <textarea
+            id="channel-input"
+            name="channels"
+            rows="5"
+            maxlength="16000"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="@channelname&#10;https://t.me/anotherchannel"
+            aria-describedby="input-help"
+            required
+          ></textarea>
+          <p class="field-help" id="input-help">
+            One name or public t.me link per line. Private invites are not accepted.
+          </p>
+          <p class="message" id="message" role="status" aria-live="polite"></p>
+          <div class="form-actions">
+            <button class="button button-secondary" id="save-button" type="submit">
+              Save channel list
+            </button>
+            <button class="button button-primary" id="scan-button" type="button">
+              Scan public channels
+            </button>
+          </div>
+        </form>
+
+        <div class="results" id="results" aria-labelledby="results-title" aria-busy="false">
+          <div class="results-heading">
+            <h2 id="results-title">Scan results</h2>
+            <p id="result-summary"></p>
+          </div>
+          <p class="empty-state" id="empty-state">
+            Your scan results will appear here. Add a public channel above to begin.
+          </p>
+          <ol class="result-list" id="result-list"></ol>
+        </div>
+      </section>
+
+      <aside class="notice" aria-labelledby="scope-title">
+        <h2 id="scope-title">What this check can tell you</h2>
+        <p>
+          The scanner reads Telegram's public web preview. It does not join
+          channels, verify that a configuration works, or certify that a link is
+          safe. Public posts and subscription links can expose server addresses
+          and credentials to anyone who can read the channel.
+        </p>
+      </aside>
+    </main>
+
+    <footer>
+      <p>Runs on this computer. Channel scans use Telegram's public web preview.</p>
+    </footer>
+  </body>
+</html>

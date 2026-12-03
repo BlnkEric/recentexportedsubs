@@ -1,0 +1,10 @@
+# Project venv dependencies (python3.12, created with `python3 -m venv venv`)
+#
+#   env -u PYTHONPATH venv/bin/python -m pip install -r requirements.txt
+#
+# Install with PYTHONPATH unset — a leaked PYTHONPATH (e.g. from another
+# virtualenv) makes pip report these as "already satisfied" somewhere else and
+# skip the real install, which then fails in a clean shell.
+telethon==1.42.0
+PySocks==1.7.1
+requests>=2.31

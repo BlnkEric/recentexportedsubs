@@ -1,0 +1,62 @@
+{
+  "MMD": {
+    "kind": "telegram_invite",
+    "invite": "0p05g_-osZhmMTVk",
+    "channel": "MMad",
+    "enabled": false,
+    "disabled_reason": "private + invite-only, and no Telegram login is allowed",
+    "interval": 900,
+    "mode": "accumulate",
+    "ping_filter": true
+  },
+  "Argo": {
+    "kind": "argo",
+    "channel": "ARGO_VPNN",
+    "bot": "ARGOO1_BOT",
+    "interval": 1800,
+    "mode": "replace",
+    "ping_filter": true
+  },
+  "Daily": {
+    "kind": "daily_link",
+    "channel": "DailyV2RY",
+    "link_pattern": "https://bin\\.mudfish\\.net/r/[0-9A-Za-z\\-]+",
+    "interval": 3600,
+    "mode": "replace",
+    "ping_filter": true
+  },
+  "Alpha": {
+    "kind": "telegram_text",
+    "channels": ["V2ray_Alpha"],
+    "interval": 900,
+    "mode": "accumulate",
+    "ping_filter": true
+  },
+  "VitoreNet": {
+    "kind": "telegram_text",
+    "channels": ["filembad"],
+    "interval": 900,
+    "mode": "accumulate",
+    "ping_filter": true
+  },
+  "ConfHub": {
+    "kind": "telegram_text",
+    "channels": ["ConfigsHUB"],
+    "interval": 1800,
+    "mode": "wave",
+    "max_age_hours": 12,
+    "ping_filter": true,
+    "skip_media": true
+  },
+  "GitActive": {
+    "kind": "telegram_text",
+    "channels": [
+      "SOSkeyNET", "meliproxyy", "hex_proxy", "FarazV2ray", "chillguy_vpn",
+      "V2rayng_Fast", "FreakConfig", "PrivateVPNs", "bigAVPN", "kurdconfig",
+      "v2raybaaz", "vpnbaz", "MARAMBASHI", "Daily_Configs", "tootffarangi"
+    ],
+    "interval": 1800,
+    "mode": "accumulate",
+    "ping_filter": true
+  }
+}
