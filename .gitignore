@@ -22,6 +22,9 @@ gui/state/
 # Local task tracking requested for this workspace.
 TASKS.local.md
 PROGRESS.local.md
+END_TO_END.local.md
+PROJECT_TECHNICAL.local.md
+VIDEO_WORKFLOW.local.md
 
 # Generated subscription output. Keep only the encoded files in the publishing repo.
 subs/*.plain.txt
