@@ -27,6 +27,9 @@ row. Tap a truncated channel name to show its full name briefly.
 The public PWA is hosted at <https://config.cafe-elite.ir/>. The source can also
 be hosted standalone on another HTTPS origin.
 
+The interface uses the locally bundled Changa Arabic subset for Persian and
+Inter for Latin text. Their SIL Open Font License notices are in `fonts/`.
+
 ## Connect a scanner
 
 The scanner is optional. Configure the existing Python service on a server

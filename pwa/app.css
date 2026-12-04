@@ -14,7 +14,30 @@
   --focus: #a35313;
   --radius-card: 0.75rem;
   --radius-control: 0.35rem;
-  font-family: "Segoe UI", "Noto Sans", Ubuntu, sans-serif;
+  font-family: "Inter", "Segoe UI", Ubuntu, sans-serif;
+}
+
+@font-face {
+  font-family: "Changa";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/changa-arabic.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root:lang(fa) {
+  font-family: "Changa", "Inter", "Segoe UI", Ubuntu, sans-serif;
 }
 
 :root[data-theme="dark"] {
@@ -111,13 +134,37 @@ button:disabled {
 
 .language-control select {
   min-width: 4.25rem;
+  height: 2.9rem;
   min-height: 2.9rem;
-  padding: 0.45rem 0.6rem;
+  appearance: none;
+  padding: 0.45rem;
+  padding-inline-start: 0.7rem;
+  padding-inline-end: 2rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
   font-weight: 750;
+}
+
+.language-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.language-control::after {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  top: 50%;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-inline-end: 1.5px solid var(--ink);
+  border-block-end: 1.5px solid var(--ink);
+  content: "";
+  pointer-events: none;
+  transform: translateY(-70%) rotate(45deg);
 }
 
 .visually-hidden {

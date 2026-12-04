@@ -3,6 +3,8 @@ const APP_SHELL = [
   "./",
   "./index.html",
   "./app.css",
+  "./fonts/changa-arabic.woff2",
+  "./fonts/inter-latin.woff2",
   "./app.js",
   "./manifest.webmanifest",
   "./locales/fa.json",
