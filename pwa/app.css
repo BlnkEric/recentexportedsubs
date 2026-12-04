@@ -225,6 +225,12 @@ button:disabled {
   stroke-width: 1.7;
 }
 
+.theme-icon-sun {
+  background-color: currentColor;
+  -webkit-mask: url("./icons/sun-fill.svg") center / contain no-repeat;
+  mask: url("./icons/sun-fill.svg") center / contain no-repeat;
+}
+
 .theme-icon[hidden] {
   display: none;
 }

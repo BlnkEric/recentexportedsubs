@@ -146,6 +146,15 @@ def sync_all(groups: dict, force: bool = False, do_test: bool = True,
         try:
             results.append(sync_group(st, grp, cfg, force=force, do_test=do_test))
         except Exception as e:
+            status_code = getattr(getattr(e, "response", None), "status_code", None)
+            if grp == "Daily" and status_code == 404:
+                st.touch(grp, "source_not_found_preserved")
+                log(f"  ⚠ {grp}: source returned HTTP 404; preserving existing configs")
+                results.append({
+                    "group": grp,
+                    "skipped": "source returned HTTP 404; existing configs preserved",
+                })
+                continue
             log(f"  ❌ {grp}: {type(e).__name__}: {e}")
             results.append({"group": grp, "error": str(e)})
     files = {}

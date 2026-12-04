@@ -29,6 +29,8 @@ be hosted standalone on another HTTPS origin.
 
 The interface uses the locally bundled Changa Arabic subset for Persian and
 Inter for Latin text. Their SIL Open Font License notices are in `fonts/`.
+The theme-toggle sun uses the Bootstrap Icons `sun-fill` asset under MIT; its
+license notice is in `icons/BOOTSTRAP-ICONS-MIT.txt`.
 
 ## Connect a scanner
 
