@@ -1,4 +1,4 @@
-const CACHE_NAME = "recent-exported-subs-pwa-v2";
+const CACHE_NAME = "recent-exported-subs-pwa-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -13,6 +13,7 @@ const APP_SHELL = [
   "./icons/app-icon-192.png",
   "./icons/app-icon-512.png",
   "./icons/sun-fill.svg",
+  "./icons/android.svg",
 ];
 
 self.addEventListener("install", (event) => {

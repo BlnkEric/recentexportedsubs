@@ -13,6 +13,9 @@ scanner API. It does not need the Laravel/Vue application.
 
 The app shell works offline after the first visit. Catalog refreshes and custom
 channel scans need a network connection.
+On startup, a brief branded screen stays up while the saved theme, language,
+stylesheet, and local fonts are applied. The catalog keeps its own loading and
+error states so a slow network does not block the rest of the app.
 
 Copy actions use the browser clipboard when available. If clipboard access is
 blocked, the page opens a selected **Manual copy** field. **Send link** remains
@@ -31,6 +34,11 @@ The interface uses the locally bundled Changa Arabic subset for Persian and
 Inter for Latin text. Their SIL Open Font License notices are in `fonts/`.
 The theme-toggle sun uses the Bootstrap Icons `sun-fill` asset under MIT; its
 license notice is in `icons/BOOTSTRAP-ICONS-MIT.txt`.
+Android devices see a one-time APK prompt and a release download link. The
+Android mark is from Simple Icons under CC0, with its source noted in
+`icons/ANDROID-ICON-SOURCE.txt`.
+The prompt choice stays in this browser's storage and is not sent to the
+project.
 
 ## Connect a scanner
 

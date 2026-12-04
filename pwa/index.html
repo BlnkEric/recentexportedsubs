@@ -8,15 +8,160 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Recent Subs" data-i18n-meta="Recent Subs">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; img-src 'self'; style-src 'self'; script-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; img-src 'self'; style-src 'self' 'sha256-E10/fo0+O8RLMsUle7r15F69xYY+Ge3tG0YM6/QBk7Y='; script-src 'self' 'sha256-DMBVTUOkxnjHx1LBY3/BPt06gBGHTkDhlmLC+yOpD4k='; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+    <script>
+      (() => {
+        let savedTheme = null;
+        let savedLocale = "en";
+        try {
+          savedTheme = localStorage.getItem("recentexportedsubs-theme");
+          savedLocale = localStorage.getItem("recentexportedsubs-locale") || "en";
+        } catch {
+          savedTheme = null;
+          savedLocale = "en";
+        }
+
+        const root = document.documentElement;
+        root.dataset.theme = savedTheme === "light" || savedTheme === "dark"
+          ? savedTheme
+          : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        root.dataset.appLoading = "true";
+        root.lang = savedLocale === "fa" ? "fa" : "en";
+        root.dir = savedLocale === "fa" ? "rtl" : "ltr";
+
+        setTimeout(() => {
+          if (!root.hasAttribute("data-app-loading")) return;
+          const error = document.querySelector("#app-splash-error");
+          const retry = document.querySelector("#app-splash-retry");
+          if (error && retry) {
+            error.hidden = false;
+            retry.hidden = false;
+          }
+        }, 15000);
+      })();
+    </script>
+    <style>
+      html[data-app-loading] body > :not(#app-splash) {
+        visibility: hidden;
+      }
+
+      #app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1rem;
+        padding: 1.5rem;
+        background: #194d3b;
+        color: #fffefa;
+        font: 600 0.95rem/1.4 system-ui, sans-serif;
+        text-align: center;
+        transition: opacity 220ms ease;
+      }
+
+      :root[data-theme="dark"] #app-splash {
+        background: #15241b;
+      }
+
+      #app-splash[hidden],
+      #app-splash-error[hidden],
+      #app-splash-retry[hidden] {
+        display: none;
+      }
+
+      #app-splash-logo {
+        width: min(5.5rem, 24vw);
+        height: min(5.5rem, 24vw);
+        border-radius: 21%;
+        box-shadow: 0 12px 32px rgb(0 0 0 / 24%);
+      }
+
+      #app-splash.is-leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #app-splash-error {
+        max-width: min(24rem, calc(100vw - 2rem));
+        margin: 0;
+      }
+
+      #app-splash-retry {
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.5rem 1rem;
+        border: 1px solid rgb(255 254 250 / 65%);
+        border-radius: 0.35rem;
+        color: #fffefa;
+        cursor: pointer;
+        text-decoration: none;
+      }
+
+      #app-splash-retry:focus-visible {
+        outline: 3px solid #fffefa;
+        outline-offset: 3px;
+      }
+
+      @keyframes app-splash-logo-in {
+        from {
+          opacity: 0;
+          transform: translateY(0.5rem) scale(0.92);
+        }
+        70% {
+          opacity: 1;
+          transform: translateY(-0.08rem) scale(1.03);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        #app-splash-logo {
+          animation: app-splash-logo-in 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #app-splash {
+          transition: none;
+        }
+      }
+    </style>
     <title data-i18n="Public subscriptions | Recent Exported Subs">Public subscriptions | Recent Exported Subs</title>
     <link rel="icon" href="./icons/app-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="./icons/app-icon-180.png">
     <link rel="manifest" href="./manifest.webmanifest">
-    <link rel="stylesheet" href="./app.css">
+    <link id="app-stylesheet" rel="stylesheet" href="./app.css">
     <script src="./app.js" defer></script>
   </head>
   <body>
+    <div
+      id="app-splash"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading Recent Exported Subs"
+      data-i18n-aria="Loading Recent Exported Subs"
+    >
+      <img
+        id="app-splash-logo"
+        src="./icons/app-icon.svg"
+        alt=""
+        width="88"
+        height="88"
+        fetchpriority="high"
+      >
+      <span data-i18n="Loading Recent Exported Subs">Loading Recent Exported Subs</span>
+      <p id="app-splash-error" role="alert" data-i18n="Could not load the app. Check your connection, then reload." hidden>
+        Could not load the app. Check your connection, then reload.
+      </p>
+      <a id="app-splash-retry" href="./" data-i18n="Reload" hidden>Reload</a>
+    </div>
     <a class="skip-link" href="#main" data-i18n="Skip to subscriptions">Skip to subscriptions</a>
     <header class="topbar">
       <a class="wordmark" href="./" aria-label="Recent Exported Subs home" data-i18n-aria="Recent Exported Subs home">
@@ -24,6 +169,19 @@
         <span>Recent Exported Subs</span>
       </a>
       <div class="topbar-controls">
+        <a
+          class="android-download android-download-header"
+          href="https://github.com/BlnkEric/recentexportedsubs/releases/latest/download/app-release.apk"
+          aria-label="Download Android APK"
+          title="Download Android APK"
+          data-i18n-aria="Download Android APK"
+          data-i18n-title="Download Android APK"
+          data-android-download
+          hidden
+        >
+          <span class="android-apk-icon" aria-hidden="true"></span>
+          <span class="visually-hidden" data-i18n="Download Android APK">Download Android APK</span>
+        </a>
         <label class="language-control" for="language-select">
           <span class="visually-hidden" data-i18n="Language">Language</span>
           <select id="language-select" aria-label="Language" data-i18n-aria="Language">
@@ -55,6 +213,15 @@
           Pick a published config list and copy its stable URL into a compatible
           proxy client. Or connect your own scanner for public Telegram channels.
         </p>
+        <a
+          class="android-download android-download-intro"
+          href="https://github.com/BlnkEric/recentexportedsubs/releases/latest/download/app-release.apk"
+          data-android-download
+          hidden
+        >
+          <span class="android-apk-icon" aria-hidden="true"></span>
+          <span data-i18n="Download Android APK">Download Android APK</span>
+        </a>
       </section>
 
       <section class="catalog" aria-labelledby="catalog-title" aria-busy="false">
@@ -196,12 +363,60 @@
       </div>
     </dialog>
 
+    <dialog
+      class="android-apk-dialog"
+      id="android-apk-dialog"
+      aria-labelledby="android-apk-title"
+      aria-describedby="android-apk-description"
+    >
+      <div class="android-apk-heading">
+        <div>
+          <p class="section-number" data-i18n="ANDROID APP">ANDROID APP</p>
+          <h2 id="android-apk-title" data-i18n="Get the Android app">Get the Android app</h2>
+        </div>
+        <button
+          class="button button-secondary android-apk-close"
+          id="close-android-apk"
+          type="button"
+          aria-label="Not now"
+          title="Not now"
+          data-i18n-aria="Not now"
+          data-i18n-title="Not now"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <p id="android-apk-description" data-i18n="Download the latest Android APK from the project release.">
+        Download the latest Android APK from the project release.
+      </p>
+      <a
+        class="button button-primary android-apk-action"
+        id="android-apk-action"
+        href="https://github.com/BlnkEric/recentexportedsubs/releases/latest/download/app-release.apk"
+        data-android-download
+      >
+        <span class="android-apk-icon" aria-hidden="true"></span>
+        <span data-i18n="Download APK">Download APK</span>
+      </a>
+    </dialog>
+
     <footer>
       <p>
         <a href="https://github.com/BlnkEric/recentexportedsubs" data-i18n="Project source and setup">Project source and setup</a>
         <span aria-hidden="true"> · </span>
         <span data-i18n="Catalog data comes from this GitHub repository">Catalog data comes from this GitHub repository.</span>
       </p>
+      <a
+        class="android-download android-download-footer"
+        href="https://github.com/BlnkEric/recentexportedsubs/releases/latest/download/app-release.apk"
+        data-android-download
+        hidden
+      >
+        <span class="android-apk-icon" aria-hidden="true"></span>
+        <span data-i18n="Download Android APK">Download Android APK</span>
+      </a>
     </footer>
     <div
       class="action-feedback"

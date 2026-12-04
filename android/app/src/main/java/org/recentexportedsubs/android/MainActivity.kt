@@ -71,6 +71,8 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply {
             setBackgroundColor(page)
             isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
             clipToPadding = false
             setPadding(dp(20), dp(12), dp(20), dp(28))
         }

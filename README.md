@@ -60,7 +60,7 @@ published to the repository's [Releases](https://github.com/BlnkEric/recentexpor
 after the Android version tag passes unit tests and APK signature verification.
 Download `app-release.apk` from the latest Android release and install it after
 allowing APK installs from your browser or file manager in Android settings.
-Push a tag such as `android-v0.1.2` to trigger a release. Pull requests and
+Push a tag such as `android-v0.1.3` to trigger a release. Pull requests and
 ordinary pushes only build the debug APK for CI; they do not publish a user
 download. The release key is owner-controlled and stored in GitHub Actions
 secrets, never in the repository.

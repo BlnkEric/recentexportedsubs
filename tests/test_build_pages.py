@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import hashlib
 import tempfile
 import unittest
 import html
@@ -53,6 +55,25 @@ class PagesBuildTests(unittest.TestCase):
             if html.unescape(key) not in persian
         })
         self.assertEqual([], missing, f"Missing Persian translations: {missing}")
+
+    def test_pwa_prepaint_inline_assets_match_content_security_policy(self) -> None:
+        project = Path(__file__).resolve().parents[1]
+        html_text = (project / "pwa/index.html").read_text(encoding="utf-8")
+        csp_match = re.search(
+            r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"',
+            html_text,
+        )
+        self.assertIsNotNone(csp_match)
+        csp = html.unescape(csp_match.group(1))
+
+        for tag, directive in (("script", "script-src"), ("style", "style-src")):
+            blocks = re.findall(rf"<{tag}>(.*?)</{tag}>", html_text, re.DOTALL)
+            self.assertTrue(blocks, f"Expected inline {tag} for pre-paint startup.")
+            for block in blocks:
+                digest = base64.b64encode(hashlib.sha256(block.encode()).digest()).decode()
+                self.assertIn(f"'sha256-{digest}'", csp)
+
+        self.assertLess(html_text.index("<script>"), html_text.index('id="app-stylesheet"'))
 
 
 if __name__ == "__main__":

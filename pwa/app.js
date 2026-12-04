@@ -5,6 +5,7 @@ const CHANNELS_KEY = "recentexportedsubs-pwa-channels-v1";
 const ENDPOINT_KEY = "recentexportedsubs-pwa-endpoint-v1";
 const CONFIG_SCHEMES = new Set(["vmess", "vless", "trojan", "ss", "ssr", "socks", "http", "hy2", "hysteria", "hysteria2", "tuic", "wireguard"]);
 const LOCALE_KEY = "recentexportedsubs-locale";
+const ANDROID_APK_PREFERENCE_KEY = "recentexportedsubs-android-apk-prompt-v1";
 const localeSelect = document.querySelector("#language-select");
 let persian = {};
 
@@ -80,6 +81,13 @@ const previewCount = document.querySelector("#preview-count");
 const previewActions = document.querySelector("#preview-actions");
 const previewCopyButton = document.querySelector("#preview-copy-button");
 const closePreviewButton = document.querySelector("#close-preview");
+const androidApkDialog = document.querySelector("#android-apk-dialog");
+const closeAndroidApkButton = document.querySelector("#close-android-apk");
+const androidApkActionLink = document.querySelector("#android-apk-action");
+const introAndroidApkLink = document.querySelector(".android-download-intro");
+const appSplash = document.querySelector("#app-splash");
+const appSplashError = document.querySelector("#app-splash-error");
+const appSplashRetry = document.querySelector("#app-splash-retry");
 const actionFeedback = document.querySelector("#action-feedback");
 const themeKey = "recentexportedsubs-theme";
 let currentPreviewGroup;
@@ -141,6 +149,75 @@ function writeStorage(key, value) {
     return false;
   }
   return true;
+}
+
+function readAndroidApkPreference() {
+  const saved = readStorage(ANDROID_APK_PREFERENCE_KEY);
+  if (saved) return saved;
+  try {
+    return sessionStorage.getItem(ANDROID_APK_PREFERENCE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeAndroidApkPreference(value) {
+  if (writeStorage(ANDROID_APK_PREFERENCE_KEY, value)) return true;
+  try {
+    sessionStorage.setItem(ANDROID_APK_PREFERENCE_KEY, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isAndroidDevice() {
+  const userAgent = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return false;
+  return /Android/i.test(userAgent)
+    || /^Android$/i.test(navigator.userAgentData?.platform || navigator.platform);
+}
+
+function setupAndroidApkDownload() {
+  if (!isAndroidDevice()) return;
+
+  const downloadLinks = document.querySelectorAll("[data-android-download]");
+  downloadLinks.forEach((link) => {
+    link.hidden = false;
+    link.addEventListener("click", () => {
+      writeAndroidApkPreference("downloaded");
+    });
+  });
+  androidApkActionLink.addEventListener("click", () => {
+    androidApkDialog.close();
+    introAndroidApkLink.hidden = false;
+  });
+
+  if (readAndroidApkPreference()) {
+    introAndroidApkLink.hidden = false;
+    return;
+  }
+
+  introAndroidApkLink.hidden = true;
+  if (typeof androidApkDialog.showModal !== "function"
+    || !writeAndroidApkPreference("shown")) {
+    introAndroidApkLink.hidden = false;
+    return;
+  }
+  androidApkDialog.showModal();
+  androidApkDialog.addEventListener("cancel", () => {
+    introAndroidApkLink.hidden = false;
+  });
+  androidApkDialog.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    androidApkDialog.close();
+    introAndroidApkLink.hidden = false;
+  });
+  closeAndroidApkButton.addEventListener("click", () => {
+    androidApkDialog.close();
+    introAndroidApkLink.hidden = false;
+  });
 }
 
 function setTheme(theme) {
@@ -619,5 +696,34 @@ if ("serviceWorker" in navigator) {
 }
 
 localeSelect.addEventListener("change", () => setLocale(localeSelect.value));
-setLocale(readStorage(LOCALE_KEY) || "en");
+
+async function initializeAppShell() {
+  const appStylesheet = document.querySelector("#app-stylesheet");
+  if (!appStylesheet.sheet || !appStylesheet.sheet.cssRules.length) {
+    throw new Error("The app stylesheet could not be loaded.");
+  }
+
+  await setLocale(readStorage(LOCALE_KEY) || "en");
+  await Promise.all([
+    document.fonts.ready,
+    appSplash.querySelector("img").decode(),
+  ]);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    await new Promise((resolve) => setTimeout(resolve, 640));
+  }
+
+  document.documentElement.removeAttribute("data-app-loading");
+  appSplash.classList.add("is-leaving");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    await new Promise((resolve) => setTimeout(resolve, 220));
+  }
+  appSplash.remove();
+  setupAndroidApkDownload();
+}
+
+initializeAppShell().catch((error) => {
+  appSplashError.hidden = false;
+  appSplashRetry.hidden = false;
+  console.error("The PWA could not finish starting.", error);
+});
 loadCatalog();

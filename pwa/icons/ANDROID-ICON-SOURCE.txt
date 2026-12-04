@@ -1,0 +1,7 @@
+The Android mark is from Simple Icons:
+https://github.com/simple-icons/simple-icons/blob/develop/icons/android.svg
+
+Simple Icons is distributed under CC0 1.0:
+https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md
+
+Android is a trademark of Google LLC.
