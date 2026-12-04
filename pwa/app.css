@@ -456,26 +456,22 @@ code {
   flex: none;
 }
 
-.copy-fallback {
-  min-width: 0;
-  display: contents;
-}
-
-.copy-fallback-actions {
-  display: contents;
-}
-
 .copy-fallback-field {
   min-width: 0;
   flex: 0 0 100%;
 }
 
-.copy-fallback label {
+.subscription-row .copy-fallback-field,
+.result-row .copy-fallback-field {
+  grid-column: 1 / -1;
+}
+
+.copy-fallback-field label {
   margin: 0;
   font-size: 0.88rem;
 }
 
-.copy-fallback textarea {
+.copy-fallback-field textarea {
   min-height: 3rem;
   max-height: 4.5rem;
   font-size: 0.9rem;
@@ -483,7 +479,7 @@ code {
   scrollbar-width: none;
 }
 
-.copy-fallback textarea::-webkit-scrollbar {
+.copy-fallback-field textarea::-webkit-scrollbar {
   display: none;
 }
 
@@ -613,10 +609,6 @@ footer a {
 }
 
 @media (max-width: 38rem) {
-  .catalog {
-    padding-inline: 0.75rem;
-  }
-
   .action-label {
     display: none;
   }
@@ -679,26 +671,28 @@ footer a {
     min-width: 0;
     flex: 1 1 0;
     display: flex;
-    align-items: center;
-    gap: 0.4rem;
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .subscription-name {
-    flex: 1 1 auto;
+    width: 100%;
   }
 
   .subscription-count {
-    flex: none;
-    margin: 0;
+    margin: 0.15rem 0 0;
     white-space: nowrap;
   }
 
   .subscription-actions {
-    display: contents;
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
   }
 
   .subscription-row .copy-fallback-field {
     flex: 0 0 100%;
+    grid-column: auto;
   }
 
   .subscription-row .button {

@@ -29,6 +29,18 @@ const actionFeedback = document.querySelector("#action-feedback");
 const themeKey = "recentexportedsubs-theme";
 let currentPreviewGroup;
 let feedbackTimeout;
+const subscriptionNameObserver = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    const button = target.querySelector(".subscription-name-button");
+    const truncated = button.scrollWidth > button.clientWidth;
+    button.disabled = !truncated;
+    button.setAttribute("aria-label", truncated
+      ? `Show full channel name: ${button.textContent}`
+      : button.textContent);
+    if (truncated) button.title = button.textContent;
+    else button.removeAttribute("title");
+  }
+});
 const iconPaths = {
   copy: "M10 8h8v12h-8zM7 16H6V4h8v2",
   file: "M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM14 3v4h4M8 12h8M8 16h8",
@@ -144,16 +156,18 @@ function showActionFeedback(trigger, text, kind = "") {
   feedbackTimeout = setTimeout(hideActionFeedback, 2800);
 }
 
-function showCopyFallback(container, text, label, title, trigger) {
-  container.querySelector(".copy-fallback")?.remove();
+function removeCopyFallback(container) {
+  container.querySelector(".copy-fallback-toggle")?.remove();
+  container.querySelector(".copy-fallback-share")?.remove();
+  container.parentElement.querySelector(":scope > .copy-fallback-field")?.remove();
+}
 
+function showCopyFallback(container, text, label, title, trigger) {
+  removeCopyFallback(container);
   const canShare = typeof navigator.share === "function";
-  const fallback = document.createElement("div");
-  fallback.className = "copy-fallback";
-  const actions = document.createElement("div");
-  actions.className = "copy-fallback-actions";
 
   const manual = document.createElement("button");
+  const fallbackButtons = [manual];
   manual.className = "button button-secondary copy-fallback-toggle";
   manual.type = "button";
   manual.setAttribute("aria-expanded", "false");
@@ -178,8 +192,6 @@ function showCopyFallback(container, text, label, title, trigger) {
       textArea.select();
     }
   });
-  actions.append(manual);
-
   if (canShare) {
     const share = document.createElement("button");
     share.className = "button button-secondary copy-fallback-share";
@@ -205,13 +217,13 @@ function showCopyFallback(container, text, label, title, trigger) {
         );
       }
     });
-    actions.append(share);
+    fallbackButtons.push(share);
   }
 
   manual.setAttribute("aria-expanded", "true");
   manualField.hidden = false;
-  fallback.append(actions, manualField);
-  container.append(fallback);
+  container.append(...fallbackButtons);
+  container.parentElement.append(manualField);
   textArea.focus({ preventScroll: true });
   textArea.select();
   showActionFeedback(
@@ -224,7 +236,7 @@ function showCopyFallback(container, text, label, title, trigger) {
 async function copyText(text, container, trigger, label, title) {
   try {
     await navigator.clipboard.writeText(text);
-    container.querySelector(".copy-fallback")?.remove();
+    removeCopyFallback(container);
     showActionFeedback(trigger, `${title} copied.`, "success");
   } catch {
     showCopyFallback(container, text, label, title, trigger);
@@ -262,10 +274,15 @@ function renderSubscription(group) {
   const titleButton = document.createElement("button");
   titleButton.className = "subscription-name-button";
   titleButton.type = "button";
+  titleButton.disabled = true;
   titleButton.textContent = group.name;
-  titleButton.title = group.name;
   titleButton.setAttribute("aria-label", `Show full channel name: ${group.name}`);
-  titleButton.addEventListener("click", () => showActionFeedback(titleButton, group.name));
+  subscriptionNameObserver.observe(info);
+  titleButton.addEventListener("click", () => {
+    if (titleButton.scrollWidth > titleButton.clientWidth) {
+      showActionFeedback(titleButton, group.name);
+    }
+  });
   title.append(titleButton);
   const count = document.createElement("p");
   count.className = "subscription-count";
@@ -328,6 +345,7 @@ previewDialog.addEventListener("keydown", (event) => {
 closePreviewButton.addEventListener("click", () => previewDialog.close());
 
 function showCatalog(catalog, cached = false) {
+  subscriptionNameObserver.disconnect();
   subscriptionList.replaceChildren(...catalog.groups.map(renderSubscription));
   const updated = catalog.generated ? new Date(catalog.generated) : null;
   catalogUpdated.textContent = updated && !Number.isNaN(updated.valueOf())
