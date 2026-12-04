@@ -25,6 +25,7 @@
 # Process matching is done with fixed strings anchored at the start of the
 # command line, never `pkill -f` — the invoking shell can never match them.
 set -u
+umask 077
 
 PROJ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PY="$PROJ/venv/bin/python"
@@ -89,6 +90,9 @@ do_start() {
   require_deps || return 1
   cd "$PROJ" || return 1
   rm -f "$PIDFILE"
+
+  touch "$LOG"
+  chmod 600 "$LOG"
 
   # setsid => own session/process group (stop takes the whole tree down);
   # nohup => survives the terminal that launched it. Log is appended so
