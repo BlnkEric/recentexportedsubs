@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publish the freshly built subscriptions to GitHub (the "CI/CD" half).
 #
-#   ./deploy_export.sh            sync subs/ -> ~/recentexportedsubs -> push
+#   ./deploy_export.sh            sync subs/ -> this project checkout -> push
 #   ./deploy_export.sh "msg"      custom commit message
 #
 # Authentication uses Git's existing SSH configuration. This script does not
@@ -9,7 +9,7 @@
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
-DST="${V2SYNC_PUBLISH_DIR:-$HOME/recentexportedsubs}"
+DST="${V2SYNC_PUBLISH_DIR:-$SRC}"
 REMOTE="git@github.com:BlnkEric/recentexportedsubs.git"
 MSG="${1:-export $(date -u +%Y-%m-%dT%H:%M:%SZ)}"
 

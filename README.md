@@ -169,15 +169,13 @@ write local subscription files. Review the configured sources before running
 it. `watch` continues polling and publishes by default; do not start it unless
 you intend to enable that background activity.
 
-The publisher copies only files named in `subs/index.json` to a separate Git
-checkout and pushes them to `main`. Configure that checkout with
-`V2SYNC_PUBLISH_DIR` if it is not at `~/recentexportedsubs`:
+The publisher copies only files named in `subs/index.json` to the project
+checkout and pushes them to `main`. No second checkout is needed. To
+intentionally publish from a different valid checkout, set
+`V2SYNC_PUBLISH_DIR`:
 
 ```bash
-git clone --branch main \
-  git@github.com:BlnkEric/recentexportedsubs.git \
-  "$HOME/recentexportedsubs"
-export V2SYNC_PUBLISH_DIR="$HOME/recentexportedsubs"
+export V2SYNC_PUBLISH_DIR="/path/to/another/recentexportedsubs"
 .venv/bin/python run_sync.py push
 ```
 
@@ -196,7 +194,8 @@ control script:
 ```
 
 The watcher polls on a 30-minute cycle and pushes only after collection
-succeeds. It uses the configured Xray checks and the publisher checkout above.
+succeeds. It uses the configured Xray checks and publishes from this project
+checkout by default.
 Review the configured sources and generated subscriptions before enabling it.
 `./ctl.sh logs` shows the local collector log; logs can contain source details
 and should not be shared without review.
@@ -222,9 +221,8 @@ deployment is an optional manual dispatch. For it to succeed, repository
 Settings > Pages must be configured to deploy from **GitHub Actions**.
 
 The earlier Pages run failed after its build because Pages had not been enabled
-for Actions. That 404 is separate from the stale subscription files. The local
-publisher checkout is now restored at `$HOME/recentexportedsubs`; the publisher
-script verifies the checkout before it copies or pushes exports.
+for Actions. That 404 is separate from the stale subscription files. The
+publisher script verifies the repository before it copies or pushes exports.
 
 The Android workflow in `.github/workflows/android.yml` tests every change and
 publishes a signed APK to GitHub Releases only for `android-v*` tags. PWA
@@ -290,5 +288,5 @@ screenshots or uploads.
 | `v2sync/export.py` | Base64 subscription files and local index generation |
 | `scripts/validate_subscriptions.py` | Published file format and index validation |
 | `scripts/build_pages.py` | Static catalog preview builder |
-| `deploy_export.sh` | Copy indexed local exports to a publisher checkout and push |
+| `deploy_export.sh` | Copy indexed local exports into this checkout and push |
 | `.github/workflows/` | Subscription validation, Android build, and PWA release pipelines |
