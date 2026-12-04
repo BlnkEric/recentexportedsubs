@@ -72,6 +72,11 @@ def sync_group(st: Store, grp: str, cfg: dict, force: bool = False,
         st.touch(grp, str(meta.get("error") or "needs_login"))
         return {"group": grp, "error": meta.get("error"), "uris": 0}
 
+    if mode == "replace" and not uris and st.uris(grp):
+        log("  ⚠ empty source; preserving existing configs")
+        st.touch(grp, "empty_source_preserved")
+        return {"group": grp, "skipped": "empty source; existing configs preserved"}
+
     if mode == "replace":
         removed = st.clear(grp)
         if removed:
