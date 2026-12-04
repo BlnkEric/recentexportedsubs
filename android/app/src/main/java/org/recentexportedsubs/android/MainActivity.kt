@@ -131,7 +131,10 @@ class MainActivity : Activity() {
         catalogRows = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        content.addView(catalogRows)
+        content.addView(catalogRows, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { bottomMargin = dp(16) })
 
         section(content, "Scan your channels", ink, accent)
         content.addView(label("Public Telegram channels", ink))
@@ -180,7 +183,10 @@ class MainActivity : Activity() {
         resultRows = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        content.addView(resultRows)
+        content.addView(resultRows, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { bottomMargin = dp(16) })
 
         section(content, "Use your Linux scanner", ink, accent)
         content.addView(text(

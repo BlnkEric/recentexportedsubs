@@ -40,8 +40,8 @@ The app supports Android 8.0 (API 26) and newer. To publish an installable APK,
 push a version tag after the workflow changes are on `main`:
 
 ```bash
-git tag android-v0.1.0
-git push origin android-v0.1.0
+git tag android-v0.1.1
+git push origin android-v0.1.1
 ```
 
 GitHub Actions runs unit tests, creates a release-signed APK, verifies its

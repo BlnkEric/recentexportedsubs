@@ -60,7 +60,7 @@ published to the repository's [Releases](https://github.com/BlnkEric/recentexpor
 after the Android version tag passes unit tests and APK signature verification.
 Download `app-release.apk` from the latest Android release and install it after
 allowing APK installs from your browser or file manager in Android settings.
-Push a tag such as `android-v0.1.0` to trigger a release. Pull requests and
+Push a tag such as `android-v0.1.1` to trigger a release. Pull requests and
 ordinary pushes only build the debug APK for CI; they do not publish a user
 download. The release key is owner-controlled and stored in GitHub Actions
 secrets, never in the repository.
@@ -176,14 +176,30 @@ checkout and pushes them to `main`. Configure that checkout with
 ```bash
 git clone --branch main \
   git@github.com:BlnkEric/recentexportedsubs.git \
-  "$HOME/recentexportedsubs-publisher"
-export V2SYNC_PUBLISH_DIR="$HOME/recentexportedsubs-publisher"
+  "$HOME/recentexportedsubs"
+export V2SYNC_PUBLISH_DIR="$HOME/recentexportedsubs"
 .venv/bin/python run_sync.py push
 ```
 
 Publishing requires GitHub write access and a healthy checkout. Review the
 generated files before pushing. The current workflow does not collect new
 Telegram data or publish subscription content by itself.
+
+To keep the local collector running outside a terminal, use the project
+control script:
+
+```bash
+./ctl.sh start
+./ctl.sh status
+./ctl.sh restart
+./ctl.sh stop
+```
+
+The watcher polls on a 30-minute cycle and pushes only after collection
+succeeds. It uses the configured Xray checks and the publisher checkout above.
+Review the configured sources and generated subscriptions before enabling it.
+`./ctl.sh logs` shows the local collector log; logs can contain source details
+and should not be shared without review.
 
 The optional collector settings are environment variables:
 
@@ -206,12 +222,9 @@ deployment is an optional manual dispatch. For it to succeed, repository
 Settings > Pages must be configured to deploy from **GitHub Actions**.
 
 The earlier Pages run failed after its build because Pages had not been enabled
-for Actions. That 404 is separate from the stale subscription files. The
-reported publishing gap also had a local publisher checkout with a missing Git
-object database; the watcher logged `fatal: not a git repository` when it
-tried to push. A clone failure prevents publishing even when local exports
-succeed. Repairing the checkout or using a fresh publisher clone is required
-before pushing.
+for Actions. That 404 is separate from the stale subscription files. The local
+publisher checkout is now restored at `$HOME/recentexportedsubs`; the publisher
+script verifies the checkout before it copies or pushes exports.
 
 The Android workflow in `.github/workflows/android.yml` tests every change and
 publishes a signed APK to GitHub Releases only for `android-v*` tags. PWA

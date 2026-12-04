@@ -26,7 +26,7 @@
 # command line, never `pkill -f` — the invoking shell can never match them.
 set -u
 
-PROJ="$HOME/public-sub-scanner"
+PROJ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PY="$PROJ/venv/bin/python"
 [ -x "$PY" ] || PY="$PROJ/.venv/bin/python"
 RUN="$PROJ/run_sync.py"
@@ -97,7 +97,7 @@ do_start() {
   # env/setsid/nohup exec in place, so the final cmdline stays
   # "<venv>/python run_sync.py watch ..." (that is what watch_pid() matches)
   # and PYTHONPATH/PYTHONHOME from this shell cannot leak into the watcher.
-  env -u PYTHONPATH -u PYTHONHOME setsid nohup "$PY" "$RUN" watch --tick 30 --push-interval 300 >>"$LOG" 2>&1 &
+  env -u PYTHONPATH -u PYTHONHOME setsid nohup "$PY" "$RUN" watch --tick 1800 --push-interval 1800 >>"$LOG" 2>&1 &
   sleep 1.5
   pid=$(watch_pid || true)
   if [ -z "$pid" ]; then
@@ -108,7 +108,7 @@ do_start() {
   echo "$pid" > "$PIDFILE"
   echo "watcher: STARTED  (pid $pid)"
   echo "  collecting from every group, honouring per-group intervals,"
-  echo "  retesting nodes and pushing new subs to GitHub every 5 minutes."
+  echo "  collecting and pushing new subs to GitHub every 30 minutes."
   echo "  logs: v2sync logs      stop: v2sync stop"
 }
 
@@ -168,7 +168,7 @@ case "${1:-help}" in
   tail)
     [ -f "$LOG" ] && tail -n 100 -f "$LOG" || echo "no log yet — start the watcher first" ;;
   watch)
-    cd "$PROJ" && exec env -u PYTHONPATH -u PYTHONHOME "$PY" "$RUN" watch --tick 30 --push-interval 300 ;;
+    cd "$PROJ" && exec env -u PYTHONPATH -u PYTHONHOME "$PY" "$RUN" watch --tick 1800 --push-interval 1800 ;;
   sync|once|export|stats|activity|github|test|push|gui)
     cd "$PROJ" || exit 1
     require_deps || exit 1
