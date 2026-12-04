@@ -26,10 +26,21 @@ if ! git -C "$DST" rev-parse --git-dir >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! git -C "$DST" remote get-url origin >/dev/null 2>&1; then
+if ! origin=$(git -C "$DST" remote get-url origin 2>/dev/null); then
   echo "publisher checkout has no origin remote: $DST" >&2
   exit 1
 fi
+
+case "$origin" in
+  "$REMOTE"|"https://github.com/BlnkEric/recentexportedsubs.git"|"https://github.com/BlnkEric/recentexportedsubs")
+    ;;
+  *)
+    echo "publisher origin does not match $REMOTE: $origin" >&2
+    exit 1
+    ;;
+esac
+
+git -C "$DST" pull --ff-only origin main
 
 mapfile -t FILES < <(python3 - "$SRC/subs/index.json" <<'PY'
 import json
