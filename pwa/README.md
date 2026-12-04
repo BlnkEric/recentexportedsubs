@@ -14,6 +14,14 @@ scanner API. It does not need the Laravel/Vue application.
 The app shell works offline after the first visit. Catalog refreshes and custom
 channel scans need a network connection.
 
+Copy actions use the browser clipboard when available. If iPhone blocks that
+access, the page opens a selected **Manual copy** field and explains how to use
+the iOS Copy menu. **Send link** remains available as a secondary option when
+the browser supports sharing. Copy feedback appears beside the action. There is
+no iPhone setting users need to change. **Preview** shows the group's config
+count and provides a copy button for its stable subscription URL; it does not
+fetch or display individual configs.
+
 The GitHub Pages build serves this app at `/app/`. The release ZIP contains the
 standalone files for hosting at a separate path or domain.
 

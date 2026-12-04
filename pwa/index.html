@@ -163,6 +163,30 @@
       </aside>
     </main>
 
+    <dialog
+      class="subscription-preview"
+      id="subscription-preview"
+      aria-labelledby="subscription-preview-title"
+    >
+      <div class="preview-header">
+        <div>
+          <p class="section-number">SUBSCRIPTION PREVIEW</p>
+          <h2 id="subscription-preview-title"></h2>
+        </div>
+        <button class="button button-secondary" id="close-preview" type="button">Close</button>
+      </div>
+      <p class="preview-count" id="preview-count"></p>
+      <p class="preview-description" id="preview-description">
+        Copy this subscription URL into your proxy client. It points to the full
+        published list, not an individual config.
+      </p>
+      <div class="preview-actions" id="preview-actions">
+        <button class="button button-primary" id="preview-copy-button" type="button">
+          Copy subscription URL
+        </button>
+      </div>
+    </dialog>
+
     <footer>
       <p>
         <a href="https://github.com/BlnkEric/recentexportedsubs">Project source and setup</a>
@@ -170,5 +194,13 @@
         <span>Catalog data comes from this GitHub repository.</span>
       </p>
     </footer>
+    <div
+      class="action-feedback"
+      id="action-feedback"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      hidden
+    ></div>
   </body>
 </html>

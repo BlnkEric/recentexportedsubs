@@ -19,7 +19,45 @@ const scanButton = document.querySelector("#scan-button");
 const scanResults = document.querySelector("#scan-results");
 const scanMessage = document.querySelector("#scan-message");
 const resultList = document.querySelector("#result-list");
+const previewDialog = document.querySelector("#subscription-preview");
+const previewTitle = document.querySelector("#subscription-preview-title");
+const previewCount = document.querySelector("#preview-count");
+const previewActions = document.querySelector("#preview-actions");
+const previewCopyButton = document.querySelector("#preview-copy-button");
+const closePreviewButton = document.querySelector("#close-preview");
+const actionFeedback = document.querySelector("#action-feedback");
 const themeKey = "recentexportedsubs-theme";
+let currentPreviewGroup;
+let feedbackTimeout;
+const iconPaths = {
+  copy: "M10 8h8v12h-8zM7 16H6V4h8v2",
+  file: "M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM14 3v4h4M8 12h8M8 16h8",
+  clipboard: "M9 4h6a2 2 0 0 1 2 2v14H7V6a2 2 0 0 1 2-2ZM10 3h4v3h-4zM9.5 11h5M9.5 15h5",
+  share: "M19 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM9 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM19 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM9 11l6-4M9 13l6 4",
+  refresh: "M20 7v5h-5M4 17v-5h5M5 9a7 7 0 0 1 12-2l3 5M4 12l3 5a7 7 0 0 0 12-2",
+  scan: "M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14ZM16 16l5 5",
+};
+
+function setActionIcon(element, iconName, label, accessibleLabel = label) {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.classList.add("action-icon");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", iconPaths[iconName]);
+  icon.append(path);
+
+  const text = document.createElement("span");
+  text.className = "action-label";
+  text.textContent = label;
+  element.classList.add("icon-action");
+  element.setAttribute("aria-label", accessibleLabel);
+  element.title = accessibleLabel;
+  element.replaceChildren(icon, text);
+}
+
+setActionIcon(refreshButton, "refresh", "Refresh list");
+setActionIcon(scanButton, "scan", "Scan public channels");
 
 function readStorage(key) {
   try {
@@ -64,6 +102,134 @@ function setMessage(element, text, kind = "") {
   element.className = `message${kind ? ` message-${kind}` : ""}`;
 }
 
+function hideActionFeedback() {
+  if (actionFeedback.hidden) return;
+  clearTimeout(feedbackTimeout);
+  actionFeedback.classList.remove("action-feedback-visible");
+  feedbackTimeout = setTimeout(() => {
+    actionFeedback.hidden = true;
+  }, 160);
+}
+
+document.addEventListener("pointerdown", (event) => {
+  if (actionFeedback.hidden) return;
+  const popup = actionFeedback.getBoundingClientRect();
+  const inside = event.clientX >= popup.left && event.clientX <= popup.right
+    && event.clientY >= popup.top && event.clientY <= popup.bottom;
+  if (!inside) hideActionFeedback();
+}, true);
+
+function showActionFeedback(trigger, text, kind = "") {
+  clearTimeout(feedbackTimeout);
+  const dialog = trigger.closest("dialog[open]");
+  const parent = dialog || document.body;
+  if (actionFeedback.parentElement !== parent) parent.append(actionFeedback);
+
+  actionFeedback.textContent = text;
+  actionFeedback.className = `action-feedback${kind ? ` action-feedback-${kind}` : ""}`;
+  actionFeedback.hidden = false;
+  actionFeedback.classList.add("action-feedback-visible");
+
+  const button = trigger.getBoundingClientRect();
+  const popup = actionFeedback.getBoundingClientRect();
+  const gutter = 12;
+  const left = Math.max(gutter, Math.min(button.left, window.innerWidth - popup.width - gutter));
+  const below = button.bottom + 8;
+  const top = below + popup.height <= window.innerHeight - gutter
+    ? below
+    : Math.max(gutter, button.top - popup.height - 8);
+  actionFeedback.style.left = `${left}px`;
+  actionFeedback.style.top = `${top}px`;
+  feedbackTimeout = setTimeout(hideActionFeedback, 2800);
+}
+
+function showCopyFallback(container, text, label, title, trigger) {
+  container.querySelector(".copy-fallback")?.remove();
+
+  const canShare = typeof navigator.share === "function";
+  const fallback = document.createElement("div");
+  fallback.className = "copy-fallback";
+  const actions = document.createElement("div");
+  actions.className = "copy-fallback-actions";
+
+  const manual = document.createElement("button");
+  manual.className = "button button-secondary";
+  manual.type = "button";
+  manual.setAttribute("aria-expanded", "false");
+  setActionIcon(manual, "clipboard", "Manual copy", `Manual copy ${label}`);
+  const manualField = document.createElement("div");
+  manualField.className = "copy-fallback-field";
+  manualField.hidden = true;
+  const textLabel = document.createElement("label");
+  textLabel.textContent = label;
+  const textArea = document.createElement("textarea");
+  textArea.readOnly = true;
+  textArea.value = text;
+  textArea.rows = 2;
+  textLabel.append(textArea);
+  manualField.append(textLabel);
+  manual.addEventListener("click", () => {
+    const expanded = manual.getAttribute("aria-expanded") !== "true";
+    manual.setAttribute("aria-expanded", String(expanded));
+    manualField.hidden = !expanded;
+    if (expanded) {
+      textArea.focus({ preventScroll: true });
+      textArea.select();
+    }
+  });
+  actions.append(manual);
+
+  if (canShare) {
+    const share = document.createElement("button");
+    share.className = "button button-secondary";
+    share.type = "button";
+    setActionIcon(share, "share", "Send link", `Send ${label} to another app or person`);
+    share.addEventListener("click", async () => {
+      try {
+        let shareUrl = null;
+        try {
+          const parsed = new URL(text);
+          if (parsed.protocol === "https:") shareUrl = parsed.href;
+        } catch {
+          shareUrl = null;
+        }
+        await navigator.share(shareUrl ? { title, url: shareUrl } : { title, text });
+        showActionFeedback(share, "The share sheet closed.", "success");
+      } catch (error) {
+        const cancelled = error?.name === "AbortError";
+        showActionFeedback(
+          share,
+          cancelled ? "Sharing was cancelled." : "Could not open the share sheet.",
+          cancelled ? "" : "error",
+        );
+      }
+    });
+    actions.append(share);
+  }
+
+  manual.setAttribute("aria-expanded", "true");
+  manualField.hidden = false;
+  fallback.append(actions, manualField);
+  container.append(fallback);
+  textArea.focus({ preventScroll: true });
+  textArea.select();
+  showActionFeedback(
+    trigger,
+    `Copy failed. ${label} is selected below. Tap the field for Copy${canShare ? " or choose Send link." : "."}`,
+    "error",
+  );
+}
+
+async function copyText(text, container, trigger, label, title) {
+  try {
+    await navigator.clipboard.writeText(text);
+    container.querySelector(".copy-fallback")?.remove();
+    showActionFeedback(trigger, `${title} copied.`, "success");
+  } catch {
+    showCopyFallback(container, text, label, title, trigger);
+  }
+}
+
 function normalizeCatalog(value) {
   if (!value || typeof value !== "object" || !value.groups || typeof value.groups !== "object") {
     throw new Error("The GitHub catalog is missing its groups.");
@@ -89,6 +255,7 @@ function renderSubscription(group) {
   const row = document.createElement("li");
   row.className = "subscription-row";
   const info = document.createElement("div");
+  info.className = "subscription-info";
   const title = document.createElement("h3");
   title.className = "subscription-name";
   title.textContent = group.name;
@@ -97,28 +264,60 @@ function renderSubscription(group) {
   count.textContent = `${group.count} config${group.count === 1 ? "" : "s"}`;
   info.append(title, count);
 
+  const actions = document.createElement("div");
+  actions.className = "subscription-actions";
   const copy = document.createElement("button");
   copy.className = "button button-primary";
   copy.type = "button";
-  copy.textContent = "Copy URL";
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(group.url);
-      setMessage(catalogMessage, `${group.name} subscription URL copied.`, "success");
-    } catch {
-      setMessage(catalogMessage, "Clipboard access failed. Open the file and copy its URL from Safari.", "error");
-    }
-  });
+  setActionIcon(copy, "copy", "Copy URL", `Copy ${group.name} subscription URL`);
+  copy.addEventListener("click", () => copyText(
+    group.url,
+    actions,
+    copy,
+    `${group.name} subscription URL`,
+    `${group.name} subscription URL`,
+  ));
 
-  const open = document.createElement("a");
-  open.href = group.url;
-  open.target = "_blank";
-  open.rel = "noopener noreferrer";
-  open.textContent = "Open file";
-  open.setAttribute("aria-label", `Open ${group.name} subscription file`);
-  row.append(info, copy, open);
+  const preview = document.createElement("button");
+  preview.className = "button button-secondary";
+  preview.type = "button";
+  setActionIcon(preview, "file", "Preview", `Preview ${group.name} subscription file`);
+  preview.addEventListener("click", () => {
+    openSubscriptionPreview(group, preview);
+  });
+  actions.append(copy, preview);
+  row.append(info, actions);
   return row;
 }
+
+function openSubscriptionPreview(group, trigger) {
+  if (typeof previewDialog.showModal !== "function") {
+    showActionFeedback(trigger, "Preview is not supported here. Use Copy URL to add the list to your client.", "error");
+    return;
+  }
+
+  currentPreviewGroup = group;
+  previewTitle.textContent = `${group.name} subscription`;
+  previewCount.textContent = `${group.count} configs`;
+  setActionIcon(previewCopyButton, "copy", "Copy URL", `Copy ${group.name} subscription URL`);
+  previewActions.querySelector(".copy-fallback")?.remove();
+  previewDialog.showModal();
+}
+
+previewCopyButton.addEventListener("click", () => copyText(
+  currentPreviewGroup.url,
+  previewActions,
+  previewCopyButton,
+  `${currentPreviewGroup.name} subscription URL`,
+  `${currentPreviewGroup.name} subscription URL`,
+));
+previewDialog.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && previewDialog.open) {
+    event.preventDefault();
+    previewDialog.close();
+  }
+});
+closePreviewButton.addEventListener("click", () => previewDialog.close());
 
 function showCatalog(catalog, cached = false) {
   subscriptionList.replaceChildren(...catalog.groups.map(renderSubscription));
@@ -238,19 +437,21 @@ function renderResult(item) {
   row.append(content);
 
   if (item.configs.length) {
+    const actions = document.createElement("div");
+    actions.className = "result-actions";
     const copy = document.createElement("button");
     copy.className = "button button-secondary result-copy";
     copy.type = "button";
-    copy.textContent = "Copy config links";
-    copy.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(item.configs.join("\n"));
-        setMessage(scanMessage, `Copied ${item.configs.length} config links for @${item.channel}.`, "success");
-      } catch {
-        setMessage(scanMessage, "Clipboard access failed. Check this page's Safari permissions.", "error");
-      }
-    });
-    row.append(copy);
+    setActionIcon(copy, "copy", "Copy config links", `Copy config links for @${item.channel}`);
+    copy.addEventListener("click", () => copyText(
+      item.configs.join("\n"),
+      actions,
+      copy,
+      `Config links for @${item.channel}`,
+      `Config links for @${item.channel}`,
+    ));
+    actions.append(copy);
+    row.append(actions);
   }
   return row;
 }
