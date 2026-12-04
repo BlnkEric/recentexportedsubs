@@ -322,9 +322,13 @@ footer {
 }
 
 .subscription-name {
+  min-width: 0;
+  overflow: hidden;
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .subscription-count {
@@ -512,7 +516,7 @@ code {
   position: fixed;
   z-index: 20;
   width: max-content;
-  max-width: min(22rem, calc(100vw - 1.5rem));
+  max-width: min(22rem, calc(100vw - 2.5rem));
   padding: 0.65rem 0.8rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
@@ -643,12 +647,47 @@ footer a {
   }
 
   .subscription-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.45rem 0.65rem;
+    grid-template-columns: minmax(0, 1fr) repeat(2, 2.9rem);
+    gap: 0.25rem 0.4rem;
   }
 
+  .subscription-info,
   .subscription-actions {
+    display: contents;
+  }
+
+  .subscription-name {
     grid-column: 1;
+    grid-row: 1;
+  }
+
+  .subscription-count {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .subscription-copy-button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .subscription-preview-button {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .copy-fallback-toggle {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .copy-fallback-share {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .subscription-row .copy-fallback-field {
+    grid-column: 1 / -1;
   }
 
   .subscription-row .button {

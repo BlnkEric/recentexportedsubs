@@ -133,7 +133,8 @@ function showActionFeedback(trigger, text, kind = "") {
   const button = trigger.getBoundingClientRect();
   const popup = actionFeedback.getBoundingClientRect();
   const gutter = 12;
-  const left = Math.max(gutter, Math.min(button.left, window.innerWidth - popup.width - gutter));
+  const viewportWidth = document.documentElement.clientWidth;
+  const left = Math.max(gutter, Math.min(button.left, viewportWidth - popup.width - gutter));
   const below = button.bottom + 8;
   const top = below + popup.height <= window.innerHeight - gutter
     ? below
@@ -153,7 +154,7 @@ function showCopyFallback(container, text, label, title, trigger) {
   actions.className = "copy-fallback-actions";
 
   const manual = document.createElement("button");
-  manual.className = "button button-secondary";
+  manual.className = "button button-secondary copy-fallback-toggle";
   manual.type = "button";
   manual.setAttribute("aria-expanded", "false");
   setActionIcon(manual, "clipboard", "Manual copy", `Manual copy ${label}`);
@@ -181,7 +182,7 @@ function showCopyFallback(container, text, label, title, trigger) {
 
   if (canShare) {
     const share = document.createElement("button");
-    share.className = "button button-secondary";
+    share.className = "button button-secondary copy-fallback-share";
     share.type = "button";
     setActionIcon(share, "share", "Send link", `Send ${label} to another app or person`);
     share.addEventListener("click", async () => {
@@ -259,6 +260,7 @@ function renderSubscription(group) {
   const title = document.createElement("h3");
   title.className = "subscription-name";
   title.textContent = group.name;
+  title.title = group.name;
   const count = document.createElement("p");
   count.className = "subscription-count";
   count.textContent = `${group.count} config${group.count === 1 ? "" : "s"}`;
@@ -267,7 +269,7 @@ function renderSubscription(group) {
   const actions = document.createElement("div");
   actions.className = "subscription-actions";
   const copy = document.createElement("button");
-  copy.className = "button button-primary";
+  copy.className = "button button-primary subscription-copy-button";
   copy.type = "button";
   setActionIcon(copy, "copy", "Copy URL", `Copy ${group.name} subscription URL`);
   copy.addEventListener("click", () => copyText(
@@ -279,7 +281,7 @@ function renderSubscription(group) {
   ));
 
   const preview = document.createElement("button");
-  preview.className = "button button-secondary";
+  preview.className = "button button-secondary subscription-preview-button";
   preview.type = "button";
   setActionIcon(preview, "file", "Preview", `Preview ${group.name} subscription file`);
   preview.addEventListener("click", () => {
