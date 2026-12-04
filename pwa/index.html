@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#f5f4ed">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Recent Subs">
+    <meta name="apple-mobile-web-app-title" content="Recent Subs" data-i18n-meta="Recent Subs">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; img-src 'self'; style-src 'self'; script-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
-    <title>Public subscriptions | Recent Exported Subs</title>
+    <title data-i18n="Public subscriptions | Recent Exported Subs">Public subscriptions | Recent Exported Subs</title>
     <link rel="icon" href="./icons/app-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="./icons/app-icon-180.png">
     <link rel="manifest" href="./manifest.webmanifest">
@@ -17,12 +17,20 @@
     <script src="./app.js" defer></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to subscriptions</a>
+    <a class="skip-link" href="#main" data-i18n="Skip to subscriptions">Skip to subscriptions</a>
     <header class="topbar">
-      <a class="wordmark" href="./" aria-label="Recent Exported Subs home">
+      <a class="wordmark" href="./" aria-label="Recent Exported Subs home" data-i18n-aria="Recent Exported Subs home">
         <span class="wordmark-mark" aria-hidden="true">re</span>
         <span>Recent Exported Subs</span>
       </a>
+      <div class="topbar-controls">
+      <label class="language-control" for="language-select">
+        <span class="visually-hidden" data-i18n="Language">Language</span>
+        <select id="language-select" aria-label="Language" data-i18n-aria="Language">
+          <option value="en">EN</option>
+          <option value="fa">FA</option>
+        </select>
+      </label>
       <button
         class="theme-toggle"
         id="theme-toggle"
@@ -39,13 +47,14 @@
           <path d="M20.2 15.6A8.5 8.5 0 0 1 8.4 3.8 8.6 8.6 0 1 0 20.2 15.6Z"></path>
         </svg>
       </button>
+      </div>
     </header>
 
     <main id="main">
       <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow">PUBLIC SUBSCRIPTIONS</p>
-        <h1 id="page-title">Copy a subscription to your iPhone.</h1>
-        <p class="intro-copy">
+        <p class="eyebrow" data-i18n="PUBLIC SUBSCRIPTIONS">PUBLIC SUBSCRIPTIONS</p>
+        <h1 id="page-title" data-i18n="Copy a subscription">Copy a subscription</h1>
+        <p class="intro-copy" data-i18n="Pick a published config list">
           Pick a published config list and copy its stable URL into a compatible
           proxy client. Or connect your own scanner for public Telegram channels.
         </p>
@@ -55,32 +64,32 @@
         <div class="section-heading">
           <div>
             <p class="section-number">01</p>
-            <h2 id="catalog-title">Published subscription files</h2>
+            <h2 id="catalog-title" data-i18n="Published subscription files">Published subscription files</h2>
           </div>
           <button class="button button-secondary refresh-button" id="refresh-catalog" type="button">
-            Refresh list
+            <span data-i18n="Refresh list">Refresh list</span>
           </button>
         </div>
         <p class="section-note" id="catalog-updated"></p>
         <p class="message" id="catalog-message" role="status" aria-live="polite">
-          Loading the public catalog from GitHub…
+          <span data-i18n="Loading the public catalog from GitHub…">Loading the public catalog from GitHub…</span>
         </p>
-        <ul class="subscription-list" id="subscription-list" aria-label="Published subscription groups"></ul>
+        <ul class="subscription-list" id="subscription-list" aria-label="Published subscription groups" data-i18n-aria="Published subscription groups"></ul>
       </section>
 
       <section class="scanner" aria-labelledby="scanner-title">
         <div class="section-heading">
           <div>
             <p class="section-number">02</p>
-            <h2 id="scanner-title">Scan your public channels</h2>
+            <h2 id="scanner-title" data-i18n="Scan your public channels">Scan your public channels</h2>
           </div>
         </div>
-        <p class="section-note">
+        <p class="section-note" data-i18n="Custom channel scans need your own scanner service">
           Custom channel scans need your own scanner service. This page sends a
           request only after you press Scan.
         </p>
         <form id="scan-form">
-          <label for="scanner-endpoint">Scanner API endpoint</label>
+          <label for="scanner-endpoint" data-i18n="Scanner API endpoint">Scanner API endpoint</label>
           <input
             id="scanner-endpoint"
             name="endpoint"
@@ -88,16 +97,17 @@
             inputmode="url"
             autocomplete="url"
             placeholder="https://scanner.example.com/api/scan-configs"
+            data-i18n-placeholder="https://scanner.example.com/api/scan-configs"
             maxlength="2048"
             aria-describedby="endpoint-help"
             required
           >
-          <p class="field-help" id="endpoint-help">
+          <p class="field-help" id="endpoint-help" data-i18n="Use the HTTPS URL ending">
             Use the HTTPS URL ending in <code>/api/scan-configs</code>. Your
             server must allow this app's exact HTTPS origin.
           </p>
 
-          <label for="channel-input">Public Telegram channels</label>
+          <label for="channel-input" data-i18n="Public Telegram channels">Public Telegram channels</label>
           <textarea
             id="channel-input"
             name="channels"
@@ -106,14 +116,15 @@
             autocomplete="off"
             spellcheck="false"
             placeholder="@channelname&#10;https://t.me/anotherchannel"
+            data-i18n-placeholder="@channelname&#10;https://t.me/anotherchannel"
             aria-describedby="channel-help"
             required
           ></textarea>
-          <p class="field-help" id="channel-help">
+          <p class="field-help" id="channel-help" data-i18n="Up to 10 public usernames">
             Up to 10 public usernames or t.me links, one per line. Private invites and post links are rejected.
           </p>
 
-          <label for="scanner-token">Scanner bearer token</label>
+          <label for="scanner-token" data-i18n="Scanner bearer token">Scanner bearer token</label>
           <input
             id="scanner-token"
             name="token"
@@ -123,19 +134,19 @@
             aria-describedby="token-help"
             required
           >
-          <p class="field-help" id="token-help">
+          <p class="field-help" id="token-help" data-i18n="Use the 32 to 512 character token">
             Use the 32 to 512 character token from your service. It stays in this page's memory and is sent only to the endpoint above.
           </p>
 
           <div class="form-actions">
             <button class="button button-primary" id="scan-button" type="submit">
-              Scan public channels
+              <span data-i18n="Scan public channels">Scan public channels</span>
             </button>
           </div>
         </form>
 
         <div class="scan-results" id="scan-results" aria-live="polite" aria-busy="false">
-          <p class="message" id="scan-message">
+          <p class="message" id="scan-message" data-i18n="Scan results will appear here">
             Scan results will appear here. This app does not fetch Telegram directly.
           </p>
           <ol class="result-list" id="result-list"></ol>
@@ -143,18 +154,19 @@
       </section>
 
       <section class="install" aria-labelledby="install-title">
-        <h2 id="install-title">Add this page to your iPhone</h2>
-        <p>
-          Open this page in Safari, tap <strong>Share</strong>, then choose
-          <strong>Add to Home Screen</strong>. The installed page keeps its
-          interface available offline; refreshing the catalog and scanning
-          channels still need a network connection.
+        <h2 id="install-title" data-i18n="Install this app">Install this app</h2>
+        <p data-i18n="Open this page in a supported browser">
+          Open this page in a supported browser and use its
+          <strong>Install</strong> or <strong>Add to Home Screen</strong>
+          action. The installed page keeps its interface available offline;
+          refreshing the catalog and scanning channels still need a network
+          connection.
         </p>
       </section>
 
       <aside class="notice" aria-labelledby="limits-title">
-        <h2 id="limits-title">Before importing a config</h2>
-        <p>
+        <h2 id="limits-title" data-i18n="Before importing a config">Before importing a config</h2>
+        <p data-i18n="Published files and channel posts">
           Published files and channel posts are public, untrusted input.
           A reachable config is not proof that its server is safe or reliable.
           Config links can contain credentials. Review the source and only use
@@ -170,28 +182,28 @@
     >
       <div class="preview-header">
         <div>
-          <p class="section-number">SUBSCRIPTION PREVIEW</p>
+          <p class="section-number" data-i18n="SUBSCRIPTION PREVIEW">SUBSCRIPTION PREVIEW</p>
           <h2 id="subscription-preview-title"></h2>
         </div>
-        <button class="button button-secondary" id="close-preview" type="button">Close</button>
+        <button class="button button-secondary" id="close-preview" type="button" data-i18n="Close">Close</button>
       </div>
       <p class="preview-count" id="preview-count"></p>
-      <p class="preview-description" id="preview-description">
+      <p class="preview-description" id="preview-description" data-i18n="Copy this subscription URL">
         Copy this subscription URL into your proxy client. It points to the full
         published list, not an individual config.
       </p>
       <div class="preview-actions" id="preview-actions">
         <button class="button button-primary" id="preview-copy-button" type="button">
-          Copy subscription URL
+          <span data-i18n="Copy subscription URL">Copy subscription URL</span>
         </button>
       </div>
     </dialog>
 
     <footer>
       <p>
-        <a href="https://github.com/BlnkEric/recentexportedsubs">Project source and setup</a>
+        <a href="https://github.com/BlnkEric/recentexportedsubs" data-i18n="Project source and setup">Project source and setup</a>
         <span aria-hidden="true"> · </span>
-        <span>Catalog data comes from this GitHub repository.</span>
+        <span data-i18n="Catalog data comes from this GitHub repository">Catalog data comes from this GitHub repository.</span>
       </p>
     </footer>
     <div

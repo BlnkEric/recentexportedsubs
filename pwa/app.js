@@ -4,6 +4,61 @@ const CATALOG_CACHE_KEY = "recentexportedsubs-pwa-catalog-v1";
 const CHANNELS_KEY = "recentexportedsubs-pwa-channels-v1";
 const ENDPOINT_KEY = "recentexportedsubs-pwa-endpoint-v1";
 const CONFIG_SCHEMES = new Set(["vmess", "vless", "trojan", "ss", "ssr", "socks", "http", "hy2", "hysteria", "hysteria2", "tuic", "wireguard"]);
+const LOCALE_KEY = "recentexportedsubs-locale";
+const localeSelect = document.querySelector("#language-select");
+let persian = {};
+
+function interpolate(template, values = {}) {
+  return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, key) => String(values[key] ?? ""));
+}
+
+function t(template, values = {}) {
+  const translated = document.documentElement.lang === "fa" ? (persian[template] || template) : template;
+  return interpolate(translated, values);
+}
+
+function applyTranslations() {
+  document.querySelectorAll("[data-i18n]").forEach((element) => {
+    if (!element.dataset.i18nOriginal) element.dataset.i18nOriginal = element.textContent;
+    element.textContent = document.documentElement.lang === "fa"
+      ? t(element.dataset.i18n)
+      : element.dataset.i18nOriginal;
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach((element) => {
+    element.setAttribute("aria-label", t(element.dataset.i18nAria));
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+    element.placeholder = t(element.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach((element) => {
+    element.title = t(element.dataset.i18nTitle);
+  });
+  document.querySelectorAll("[data-i18n-meta]").forEach((element) => {
+    element.setAttribute("content", t(element.dataset.i18nMeta));
+  });
+}
+
+async function setLocale(locale) {
+  const nextLocale = locale === "fa" ? "fa" : "en";
+  if (nextLocale === "fa" && !Object.keys(persian).length) {
+    try {
+      const response = await fetch("./locales/fa.json", { cache: "no-cache" });
+      if (!response.ok) throw new Error("Persian locale could not be loaded.");
+      persian = await response.json();
+    } catch {
+      persian = {};
+    }
+  }
+  document.documentElement.lang = nextLocale;
+  document.documentElement.dir = nextLocale === "fa" ? "rtl" : "ltr";
+  localeSelect.value = nextLocale;
+  writeStorage(LOCALE_KEY, nextLocale);
+  applyTranslations();
+  setActionIcon(refreshButton, "refresh", t("Refresh list"), t("Refresh list"));
+  setActionIcon(scanButton, "scan", t("Scan public channels"), t("Scan public channels"));
+  setTheme(document.documentElement.dataset.theme || "light");
+  if (subscriptionList.childElementCount) loadCatalog();
+}
 
 const themeButton = document.querySelector("#theme-toggle");
 const catalogSection = document.querySelector(".catalog");
@@ -35,7 +90,7 @@ const subscriptionNameObserver = new ResizeObserver((entries) => {
     const truncated = button.scrollWidth > button.clientWidth;
     button.disabled = !truncated;
     button.setAttribute("aria-label", truncated
-      ? `Show full channel name: ${button.textContent}`
+      ? t("Show full channel name: {name}", { name: button.textContent })
       : button.textContent);
     if (truncated) button.title = button.textContent;
     else button.removeAttribute("title");
@@ -68,8 +123,8 @@ function setActionIcon(element, iconName, label, accessibleLabel = label) {
   element.replaceChildren(icon, text);
 }
 
-setActionIcon(refreshButton, "refresh", "Refresh list");
-setActionIcon(scanButton, "scan", "Scan public channels");
+setActionIcon(refreshButton, "refresh", t("Refresh list"));
+setActionIcon(scanButton, "scan", t("Scan public channels"));
 
 function readStorage(key) {
   try {
@@ -92,7 +147,7 @@ function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const isDark = theme === "dark";
   themeButton.setAttribute("aria-pressed", String(isDark));
-  themeButton.title = isDark ? "Switch to light theme" : "Switch to dark theme";
+  themeButton.title = isDark ? t("Switch to light theme") : t("Switch to dark theme");
   themeButton.setAttribute("aria-label", themeButton.title);
   themeButton.querySelector(".theme-icon-sun").hidden = !isDark;
   themeButton.querySelector(".theme-icon-moon").hidden = isDark;
@@ -171,7 +226,7 @@ function showCopyFallback(container, text, label, title, trigger) {
   manual.className = "button button-secondary copy-fallback-toggle";
   manual.type = "button";
   manual.setAttribute("aria-expanded", "false");
-  setActionIcon(manual, "clipboard", "Manual copy", `Manual copy ${label}`);
+  setActionIcon(manual, "clipboard", t("Manual copy"), t("Manual copy {label}", { label }));
   const manualField = document.createElement("div");
   manualField.className = "copy-fallback-field";
   manualField.hidden = true;
@@ -196,7 +251,7 @@ function showCopyFallback(container, text, label, title, trigger) {
     const share = document.createElement("button");
     share.className = "button button-secondary copy-fallback-share";
     share.type = "button";
-    setActionIcon(share, "share", "Send link", `Send ${label} to another app or person`);
+    setActionIcon(share, "share", t("Send link"), t("Send {label} to another app or person", { label }));
     share.addEventListener("click", async () => {
       try {
         let shareUrl = null;
@@ -207,12 +262,12 @@ function showCopyFallback(container, text, label, title, trigger) {
           shareUrl = null;
         }
         await navigator.share(shareUrl ? { title, url: shareUrl } : { title, text });
-        showActionFeedback(share, "The share sheet closed.", "success");
+        showActionFeedback(share, t("The share sheet closed."), "success");
       } catch (error) {
         const cancelled = error?.name === "AbortError";
         showActionFeedback(
           share,
-          cancelled ? "Sharing was cancelled." : "Could not open the share sheet.",
+          cancelled ? t("Sharing was cancelled.") : t("Could not open the share sheet."),
           cancelled ? "" : "error",
         );
       }
@@ -228,7 +283,7 @@ function showCopyFallback(container, text, label, title, trigger) {
   textArea.select();
   showActionFeedback(
     trigger,
-    `Copy failed. ${label} is selected below. Tap the field for Copy${canShare ? " or choose Send link." : "."}`,
+    t("Copy failed. {label} is selected below.", { label }) + (canShare ? " " + t("Tap the field for Copy or choose Send link.") : " " + t("Tap the field for Copy.")),
     "error",
   );
 }
@@ -237,7 +292,7 @@ async function copyText(text, container, trigger, label, title) {
   try {
     await navigator.clipboard.writeText(text);
     removeCopyFallback(container);
-    showActionFeedback(trigger, `${title} copied.`, "success");
+    showActionFeedback(trigger, t("{title} copied.", { title }), "success");
   } catch {
     showCopyFallback(container, text, label, title, trigger);
   }
@@ -245,18 +300,18 @@ async function copyText(text, container, trigger, label, title) {
 
 function normalizeCatalog(value) {
   if (!value || typeof value !== "object" || !value.groups || typeof value.groups !== "object") {
-    throw new Error("The GitHub catalog is missing its groups.");
+    throw new Error(t("The GitHub catalog is missing its groups."));
   }
   const groups = Object.entries(value.groups).map(([name, metadata]) => {
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(name)
       || !metadata || metadata.file !== `${name}.txt`
       || !Number.isSafeInteger(metadata.count) || metadata.count < 0) {
-      throw new Error("The GitHub catalog contains an invalid subscription entry.");
+      throw new Error(t("The GitHub catalog contains an invalid subscription entry."));
     }
     return { name, count: metadata.count, url: new URL(metadata.file, FILE_BASE).href };
   });
   if (!groups.length) {
-    throw new Error("The GitHub catalog does not list any subscription files.");
+    throw new Error(t("The GitHub catalog does not list any subscription files."));
   }
   groups.sort((left, right) => left.name === "Export" ? -1
     : right.name === "Export" ? 1
@@ -276,7 +331,7 @@ function renderSubscription(group) {
   titleButton.type = "button";
   titleButton.disabled = true;
   titleButton.textContent = group.name;
-  titleButton.setAttribute("aria-label", `Show full channel name: ${group.name}`);
+  titleButton.setAttribute("aria-label", t("Show full channel name: {name}", { name: group.name }));
   subscriptionNameObserver.observe(info);
   titleButton.addEventListener("click", () => {
     if (titleButton.scrollWidth > titleButton.clientWidth) {
@@ -286,7 +341,7 @@ function renderSubscription(group) {
   title.append(titleButton);
   const count = document.createElement("p");
   count.className = "subscription-count";
-  count.textContent = `${group.count} config${group.count === 1 ? "" : "s"}`;
+  count.textContent = t("{count} configs", { count: group.count });
   info.append(title, count);
 
   const actions = document.createElement("div");
@@ -294,7 +349,7 @@ function renderSubscription(group) {
   const copy = document.createElement("button");
   copy.className = "button button-primary subscription-copy-button";
   copy.type = "button";
-  setActionIcon(copy, "copy", "Copy URL", `Copy ${group.name} subscription URL`);
+  setActionIcon(copy, "copy", t("Copy URL"), t("Copy {name} subscription URL", { name: group.name }));
   copy.addEventListener("click", () => copyText(
     group.url,
     actions,
@@ -306,7 +361,7 @@ function renderSubscription(group) {
   const preview = document.createElement("button");
   preview.className = "button button-secondary subscription-preview-button";
   preview.type = "button";
-  setActionIcon(preview, "file", "Preview", `Preview ${group.name} subscription file`);
+  setActionIcon(preview, "file", t("Preview"), t("Preview {name} subscription file", { name: group.name }));
   preview.addEventListener("click", () => {
     openSubscriptionPreview(group, preview);
   });
@@ -317,14 +372,14 @@ function renderSubscription(group) {
 
 function openSubscriptionPreview(group, trigger) {
   if (typeof previewDialog.showModal !== "function") {
-    showActionFeedback(trigger, "Preview is not supported here. Use Copy URL to add the list to your client.", "error");
+    showActionFeedback(trigger, t("Preview is not supported here. Use Copy URL to add the list to your client."), "error");
     return;
   }
 
   currentPreviewGroup = group;
-  previewTitle.textContent = `${group.name} subscription`;
-  previewCount.textContent = `${group.count} configs`;
-  setActionIcon(previewCopyButton, "copy", "Copy URL", `Copy ${group.name} subscription URL`);
+  previewTitle.textContent = t("{name} subscription", { name: group.name });
+  previewCount.textContent = t("{count} configs", { count: group.count });
+  setActionIcon(previewCopyButton, "copy", t("Copy URL"), t("Copy {name} subscription URL", { name: group.name }));
   previewActions.querySelector(".copy-fallback")?.remove();
   previewDialog.showModal();
 }
@@ -349,12 +404,12 @@ function showCatalog(catalog, cached = false) {
   subscriptionList.replaceChildren(...catalog.groups.map(renderSubscription));
   const updated = catalog.generated ? new Date(catalog.generated) : null;
   catalogUpdated.textContent = updated && !Number.isNaN(updated.valueOf())
-    ? `Last generated ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(updated)}${cached ? " · saved copy" : ""}`
-    : cached ? "Showing a saved copy of the last loaded catalog." : "";
+    ? t("Last generated {date}", { date: new Intl.DateTimeFormat(document.documentElement.lang === "fa" ? "fa-IR" : undefined, { dateStyle: "medium", timeStyle: "short" }).format(updated) }) + (cached ? " · " + t("saved copy") : "")
+    : cached ? t("Showing a saved copy of the last loaded catalog.") : "";
   setMessage(
     catalogMessage,
-    cached ? "GitHub could not be reached. These saved links may be out of date."
-      : `${catalog.groups.length} public subscription files loaded from GitHub.`,
+    cached ? t("GitHub could not be reached. These saved links may be out of date.")
+      : t("{count} public subscription files loaded from GitHub.", { count: catalog.groups.length }),
     cached ? "error" : "success",
   );
 }
@@ -362,7 +417,7 @@ function showCatalog(catalog, cached = false) {
 async function loadCatalog() {
   refreshButton.disabled = true;
   catalogSection.setAttribute("aria-busy", "true");
-  setMessage(catalogMessage, "Loading the public catalog from GitHub…");
+  setMessage(catalogMessage, t("Loading the public catalog from GitHub…"));
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
   try {
@@ -373,19 +428,19 @@ async function loadCatalog() {
       signal: controller.signal,
     });
     if (!response.ok) {
-      throw new Error(`GitHub returned HTTP ${response.status}.`);
+      throw new Error(t("GitHub returned HTTP {status}.", { status: response.status }));
     }
     const source = await response.json();
     const catalog = normalizeCatalog(source);
     const saved = writeStorage(CATALOG_CACHE_KEY, JSON.stringify(source));
     showCatalog(catalog);
     if (!saved) {
-      setMessage(catalogMessage, `${catalog.groups.length} public files loaded. This browser could not save an offline catalog copy.`, "success");
+      setMessage(catalogMessage, t("{count} public files loaded. This browser could not save an offline catalog copy.", { count: catalog.groups.length }), "success");
     }
   } catch (error) {
     const reason = error.name === "AbortError"
-      ? "The GitHub catalog request timed out. Check your connection and refresh."
-      : `${error.message} Check your connection and refresh.`;
+      ? t("The GitHub catalog request timed out. Check your connection and refresh.")
+      : `${error.message} ${t("Check your connection and refresh.")}`;
     const cached = readStorage(CATALOG_CACHE_KEY);
     if (cached) {
       try {
@@ -393,7 +448,7 @@ async function loadCatalog() {
       } catch {
         subscriptionList.replaceChildren();
         catalogUpdated.textContent = "";
-        setMessage(catalogMessage, `${reason} The saved catalog is invalid.`, "error");
+        setMessage(catalogMessage, `${reason} ${t("The saved catalog is invalid.")}`, "error");
       }
     } else {
       setMessage(catalogMessage, reason, "error");
@@ -412,23 +467,23 @@ function scannerUrl(value) {
   try {
     url = new URL(value.trim());
   } catch {
-    throw new Error("Enter a complete scanner API URL.");
+    throw new Error(t("Enter a complete scanner API URL."));
   }
   if (url.protocol !== "https:"
     || url.username || url.password || url.search || url.hash
     || !url.pathname.endsWith("/api/scan-configs")) {
-    throw new Error("Use an HTTPS scanner URL ending in /api/scan-configs, without a query or credentials.");
+    throw new Error(t("Use an HTTPS scanner URL ending in /api/scan-configs, without a query or credentials."));
   }
   return url.href;
 }
 
 function validateScanResults(data) {
   if (!data || !Array.isArray(data.results)) {
-    throw new Error("The scanner returned no channel results.");
+    throw new Error(t("The scanner returned no channel results."));
   }
   return data.results.map((item) => {
     if (!item || typeof item.channel !== "string" || typeof item.status !== "string") {
-      throw new Error("The scanner returned an invalid channel result.");
+      throw new Error(t("The scanner returned an invalid channel result."));
     }
     const source = Array.isArray(item.configs) ? item.configs : [];
     const configs = source.filter((line) => {
@@ -454,10 +509,10 @@ function renderResult(item) {
   title.textContent = `@${item.channel}`;
   const detail = document.createElement("p");
   detail.className = "result-detail";
-  const parts = [item.status === "OK" ? "Preview scanned" : item.status];
-  if (item.configs.length) parts.push(`${item.configs.length} config links`);
+  const parts = [item.status === "OK" ? t("Preview scanned") : item.status];
+  if (item.configs.length) parts.push(t("{count} config links", { count: item.configs.length }));
   if (item.detail) parts.push(item.detail);
-  if (item.omitted) parts.push("Unsupported response entries were left out.");
+  if (item.omitted) parts.push(t("Unsupported response entries were left out."));
   detail.textContent = parts.join(" · ");
   content.append(title, detail);
   row.append(content);
@@ -468,13 +523,13 @@ function renderResult(item) {
     const copy = document.createElement("button");
     copy.className = "button button-secondary result-copy";
     copy.type = "button";
-    setActionIcon(copy, "copy", "Copy config links", `Copy config links for @${item.channel}`);
+    setActionIcon(copy, "copy", t("Copy config links"), t("Copy config links for @{channel}", { channel: item.channel }));
     copy.addEventListener("click", () => copyText(
       item.configs.join("\n"),
       actions,
       copy,
-      `Config links for @${item.channel}`,
-      `Config links for @${item.channel}`,
+      t("Config links for @{channel}", { channel: item.channel }),
+      t("Config links for @{channel}", { channel: item.channel }),
     ));
     actions.append(copy);
     row.append(actions);
@@ -494,11 +549,11 @@ scanForm.addEventListener("submit", async (event) => {
   const channels = channelInput.value.trim();
   const token = tokenInput.value;
   if (!channels) {
-    setMessage(scanMessage, "Enter at least one public channel.", "error");
+    setMessage(scanMessage, t("Enter at least one public channel."), "error");
     return;
   }
   if (!/^[\x21-\x7e]{32,512}$/.test(token)) {
-    setMessage(scanMessage, "Enter the 32 to 512 character token from your scanner service.", "error");
+    setMessage(scanMessage, t("Enter the 32 to 512 character token from your scanner service."), "error");
     return;
   }
 
@@ -507,7 +562,7 @@ scanForm.addEventListener("submit", async (event) => {
   scanButton.disabled = true;
   scanResults.setAttribute("aria-busy", "true");
   resultList.replaceChildren();
-  setMessage(scanMessage, "Contacting your scanner. This can take a little while.");
+  setMessage(scanMessage, t("Contacting your scanner. This can take a little while."));
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 120000);
   try {
@@ -527,21 +582,21 @@ scanForm.addEventListener("submit", async (event) => {
     try {
       data = await response.json();
     } catch {
-      throw new Error(`Scanner returned an invalid response (HTTP ${response.status}).`);
+      throw new Error(t("Scanner returned an invalid response (HTTP {status}).", { status: response.status }));
     }
     if (!response.ok) {
-      throw new Error(typeof data.error === "string" ? data.error : `Scanner returned HTTP ${response.status}.`);
+      throw new Error(typeof data.error === "string" ? data.error : t("Scanner returned HTTP {status}.", { status: response.status }));
     }
     const results = validateScanResults(data);
     resultList.replaceChildren(...results.map(renderResult));
     setMessage(scanMessage, results.length
-      ? `${results.length} channel${results.length === 1 ? "" : "s"} scanned. Configs are copied only when you choose.`
-      : "The scanner returned no channel results.");
+      ? t("{count} channels scanned. Configs are copied only when you choose.", { count: results.length })
+      : t("The scanner returned no channel results."));
   } catch (error) {
     setMessage(
       scanMessage,
-      error.name === "AbortError" ? "The scan timed out. Check the service and try again."
-        : error instanceof TypeError ? "Could not reach that service. Check the HTTPS URL and its allowed PWA origin."
+      error.name === "AbortError" ? t("The scan timed out. Check the service and try again.")
+        : error instanceof TypeError ? t("Could not reach that service. Check the HTTPS URL and its allowed PWA origin.")
           : error.message,
       "error",
     );
@@ -559,8 +614,10 @@ if (savedChannels) channelInput.value = savedChannels;
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./service-worker.js").catch(() => {
-    setMessage(catalogMessage, "The page works online, but this browser could not enable offline app-shell support.", "error");
+    setMessage(catalogMessage, t("The page works online, but this browser could not enable offline app-shell support."), "error");
   });
 }
 
+localeSelect.addEventListener("change", () => setLocale(localeSelect.value));
+setLocale(readStorage(LOCALE_KEY) || "en");
 loadCatalog();

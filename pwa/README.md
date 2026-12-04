@@ -1,32 +1,31 @@
 # Recent Exported Subs PWA
 
-This is a standalone static page for iPhone Safari and other modern browsers.
+This is a standalone static page for modern desktop and mobile browsers.
 It reads the public catalog from the repository's `index.json`, copies stable
 subscription URLs, and can send an explicit scan request to a self-hosted
 scanner API. It does not need the Laravel/Vue application.
 
-## Install on iPhone
+## Install the PWA
 
-1. Host the contents of this directory on an HTTPS origin.
-2. Open the page in Safari.
-3. Tap **Share**, then **Add to Home Screen**.
+1. Open <https://config.cafe-elite.ir/> in a supported browser.
+2. Use the browser's install or **Add to Home Screen** action.
+3. The installed app shell remains available offline.
 
 The app shell works offline after the first visit. Catalog refreshes and custom
 channel scans need a network connection.
 
-Copy actions use the browser clipboard when available. If iPhone blocks that
-access, the page opens a selected **Manual copy** field and explains how to use
-the iOS Copy menu. **Send link** remains available as a secondary option when
-the browser supports sharing. Copy feedback appears beside the action. There is
-no iPhone setting users need to change. **Preview** shows the group's config
+Copy actions use the browser clipboard when available. If clipboard access is
+blocked, the page opens a selected **Manual copy** field. **Send link** remains
+available as a secondary option when the browser supports sharing. Copy
+feedback appears beside the action. **Preview** shows the group's config
 count and provides a copy button for its stable subscription URL; it does not
 fetch or display individual configs.
 
 On phones, the channel name, config count, and available actions stay on one
 row. Tap a truncated channel name to show its full name briefly.
 
-The GitHub Pages build serves this app at `/app/`. The release ZIP contains the
-standalone files for hosting at a separate path or domain.
+The public PWA is hosted at <https://config.cafe-elite.ir/>. The source can also
+be hosted standalone on another HTTPS origin.
 
 ## Connect a scanner
 

@@ -24,6 +24,51 @@ android {
         unitTests.isReturnDefaultValues = false
     }
 
+    val releaseSigningReady = listOf(
+        providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull,
+        providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull,
+        providers.environmentVariable("ANDROID_KEY_ALIAS").orNull,
+        providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull,
+    ).all { !it.isNullOrBlank() }
+
+    signingConfigs {
+        if (releaseSigningReady) {
+            create("release") {
+                storeFile = file(providers.environmentVariable("ANDROID_KEYSTORE_FILE").get())
+                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").get()
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            if (releaseSigningReady) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+}
+
+val releaseSigningReady = listOf(
+    providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull,
+    providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull,
+    providers.environmentVariable("ANDROID_KEY_ALIAS").orNull,
+    providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull,
+).all { !it.isNullOrBlank() }
+
+tasks.configureEach {
+    if (name == "assembleRelease" || name == "bundleRelease") {
+        doFirst {
+            if (!releaseSigningReady) {
+                throw GradleException(
+                    "Release signing secrets are missing. Configure ANDROID_KEYSTORE_FILE, " +
+                        "ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD.",
+                )
+            }
+        }
+    }
 }
 
 dependencies {

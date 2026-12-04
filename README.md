@@ -2,7 +2,7 @@
 
 A Linux-first tool for checking public Telegram channel previews and using
 published proxy subscription files. The repository contains a browser scanner,
-a native Android client, an iPhone-installable PWA, an optional self-hosted
+a native Android client, an installable PWA, an optional self-hosted
 collector, and the subscription files published at its root.
 
 The scanner and collector are separate. The scanner checks public previews on
@@ -55,27 +55,29 @@ of configuration URIs is content, not a URL that a client can poll. Use a
 compatible client's clipboard import for copied links, or use one of the
 repository's public subscription URLs.
 
-The Android workflow runs its unit tests, builds an installable debug APK, and
-uploads it as a 30-day Actions artifact. To download it, open the repository's
-**Actions** tab, choose a successful **Android client** run, and download
-`recent-exported-subs-android-debug`. The APK is for testing and carries the
-debug signing key, not a project release key. A stable public release needs a
-signing key controlled by the owner; never commit that key or its passwords.
+Android supports Android 8.0 (API 26) and newer. Installable public APKs are
+published to the repository's [Releases](https://github.com/BlnkEric/recentexportedsubs/releases/latest)
+after the Android version tag passes unit tests and APK signature verification.
+Download `app-release.apk` from the latest Android release and install it after
+allowing APK installs from your browser or file manager in Android settings.
+Push a tag such as `android-v0.1.0` to trigger a release. Pull requests and
+ordinary pushes only build the debug APK for CI; they do not publish a user
+download. The release key is owner-controlled and stored in GitHub Actions
+secrets, never in the repository.
 See [`android/README.md`](./android/README.md) for build and integration notes.
 
-## iPhone PWA
+## PWA
 
 The standalone installable web app is in [`pwa/`](./pwa/). It reads the same
 public `index.json` catalog as Android, copies stable subscription URLs, and
 can send an explicit scan request to a self-hosted scanner. It is separate from
 the Laravel/Vue app and does not require that app to change.
 
-The Pages build serves it at `/app/`; hosting that build requires GitHub Pages
-to use **GitHub Actions**. The PWA can also be hosted independently from the
-contents of `pwa/` on another HTTPS domain. On iPhone, open the HTTPS page in
-Safari, tap **Share**, then **Add to Home Screen**. The app shell is available
-offline after the first visit; catalog refresh and channel scans require
-network access. A release ZIP is published under the repository's Releases.
+The public PWA is at <https://config.cafe-elite.ir/>. Open it in a supported
+desktop or mobile browser and use that browser's install or **Add to Home
+Screen** action. The app shell is available offline after the first visit;
+catalog refresh and channel scans require network access. PWA source ZIP
+releases are not published.
 
 To enable custom channel scans, run the existing Python scanner behind a
 trusted HTTPS reverse proxy. Keep its upstream bound to loopback, set a private
@@ -211,11 +213,10 @@ tried to push. A clone failure prevents publishing even when local exports
 succeed. Repairing the checkout or using a fresh publisher clone is required
 before pushing.
 
-The Android workflow in `.github/workflows/android.yml` tests and builds the
-native debug APK independently. See the run-specific artifact for downloads.
-The PWA workflow in `.github/workflows/pwa-release.yml` runs on `pwa-v*` tags,
-validates the project, and attaches a standalone ZIP and checksum to a GitHub
-release.
+The Android workflow in `.github/workflows/android.yml` tests every change and
+publishes a signed APK to GitHub Releases only for `android-v*` tags. PWA
+updates are deployed through the existing Pages workflow, not source ZIP
+releases.
 
 ## Logs and local data
 
@@ -265,7 +266,7 @@ screenshots or uploads.
 | `gui/` | Loopback browser UI, channel validation, and local scanner API |
 | `gui/web/` | Browser markup, styles, interaction, and theme toggle |
 | `android/` | Native Kotlin app, public catalog, Telegram preview scanner, LAN API client |
-| `pwa/` | Standalone iPhone-installable PWA, catalog UI, optional scanner client, offline app shell |
+| `pwa/` | Standalone installable PWA, catalog UI, optional scanner client, offline app shell |
 | `groups.json` | Collector source groups and collection modes |
 | `v2sync/config.py` | Paths, optional proxy and Telegram credentials, Xray settings |
 | `v2sync/sources.py` | Public Telegram, HTTP, GitHub, and file source access |

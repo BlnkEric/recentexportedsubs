@@ -62,7 +62,7 @@ def build_site(root: Path, output: Path) -> None:
       </table>
       <p class="note">A reachable or listed configuration is not proof that its
          server works or is safe. Review the project README before importing it.</p>
-      <p><a href="app/">Open the installable iPhone app</a></p>
+      <p><a href="app/">Open the installable PWA</a></p>
       <p><a href="https://github.com/BlnkEric/recentexportedsubs">Project README and source</a></p>
     </main>
   </body>

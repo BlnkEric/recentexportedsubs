@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+import html
+import json
+import re
 from pathlib import Path
 
 from scripts.build_pages import build_site
@@ -20,6 +23,7 @@ class PagesBuildTests(unittest.TestCase):
                 "app.js",
                 "manifest.webmanifest",
                 "service-worker.js",
+                "locales/fa.json",
                 "icons/app-icon.svg",
                 "icons/app-icon-180.png",
                 "icons/app-icon-192.png",
@@ -28,6 +32,23 @@ class PagesBuildTests(unittest.TestCase):
                 with self.subTest(name=name):
                     self.assertTrue((output / "app" / name).is_file())
             self.assertIn("app/", (output / "index.html").read_text(encoding="utf-8"))
+            self.assertFalse((output / "app" / "ad-modal").exists())
+            self.assertFalse((output / "app" / "placeholder.jpb").exists())
+
+    def test_pwa_locale_covers_static_and_dynamic_interface_strings(self) -> None:
+        project = Path(__file__).resolve().parents[1]
+        persian = json.loads((project / "pwa/locales/fa.json").read_text(encoding="utf-8"))
+        html_text = (project / "pwa/index.html").read_text(encoding="utf-8")
+        javascript = (project / "pwa/app.js").read_text(encoding="utf-8")
+
+        static_keys = re.findall(r'data-i18n(?:="|-(?:placeholder|aria|title)=")([^"]+)"', html_text)
+        dynamic_keys = re.findall(r'\bt\("([^"]*)"', javascript)
+        missing = sorted({
+            html.unescape(key)
+            for key in static_keys + dynamic_keys
+            if html.unescape(key) not in persian
+        })
+        self.assertEqual([], missing, f"Missing Persian translations: {missing}")
 
 
 if __name__ == "__main__":

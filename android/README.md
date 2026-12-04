@@ -30,13 +30,29 @@ cd android
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-The installable debug APK is written to
-`app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions runs the same unit
-tests and build, then keeps the debug APK as an artifact for 30 days.
+The local debug APK is written to
+`app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions runs unit tests and
+builds the debug APK for CI, but does not publish it as a user download.
 
-The debug APK is for testing. It is not a signed public release. A release must
-be signed with a long-lived key controlled by the project owner. Do not commit
-the signing key or its passwords.
+## Installable release
+
+The app supports Android 8.0 (API 26) and newer. To publish an installable APK,
+push a version tag after the workflow changes are on `main`:
+
+```bash
+git tag android-v0.1.0
+git push origin android-v0.1.0
+```
+
+GitHub Actions runs unit tests, creates a release-signed APK, verifies its
+signature with `apksigner`, then attaches `app-release.apk` to the Android
+release page. Users download it from
+<https://github.com/BlnkEric/recentexportedsubs/releases/latest> and install
+it after allowing APK installs from the chosen browser or file manager.
+
+Release signing uses the owner's existing protected GitHub Actions secrets.
+The keystore is decoded only under the runner's temporary directory and
+removed after the job. Never commit the keystore or its passwords.
 
 ## Using the app
 

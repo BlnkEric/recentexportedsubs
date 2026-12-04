@@ -5,6 +5,7 @@ const APP_SHELL = [
   "./app.css",
   "./app.js",
   "./manifest.webmanifest",
+  "./locales/fa.json",
   "./icons/app-icon.svg",
   "./icons/app-icon-180.png",
   "./icons/app-icon-192.png",
