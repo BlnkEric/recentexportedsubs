@@ -331,6 +331,25 @@ footer {
   white-space: nowrap;
 }
 
+.subscription-name-button {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subscription-name-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .subscription-count {
   margin: 0.15rem 0 0;
   color: var(--muted);
@@ -594,6 +613,10 @@ footer a {
 }
 
 @media (max-width: 38rem) {
+  .catalog {
+    padding-inline: 0.75rem;
+  }
+
   .action-label {
     display: none;
   }
@@ -647,52 +670,41 @@ footer a {
   }
 
   .subscription-row {
-    grid-template-columns: minmax(0, 1fr) repeat(2, 2.9rem);
-    gap: 0.25rem 0.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
   }
 
-  .subscription-info,
+  .subscription-info {
+    min-width: 0;
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .subscription-name {
+    flex: 1 1 auto;
+  }
+
+  .subscription-count {
+    flex: none;
+    margin: 0;
+    white-space: nowrap;
+  }
+
   .subscription-actions {
     display: contents;
   }
 
-  .subscription-name {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .subscription-count {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .subscription-copy-button {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .subscription-preview-button {
-    grid-column: 3;
-    grid-row: 1;
-  }
-
-  .copy-fallback-toggle {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  .copy-fallback-share {
-    grid-column: 3;
-    grid-row: 2;
-  }
-
   .subscription-row .copy-fallback-field {
-    grid-column: 1 / -1;
+    flex: 0 0 100%;
   }
 
   .subscription-row .button {
-    width: 2.9rem;
-    min-width: 2.9rem;
+    width: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
   }
 
   .subscription-row a.icon-action {

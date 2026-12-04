@@ -22,6 +22,9 @@ no iPhone setting users need to change. **Preview** shows the group's config
 count and provides a copy button for its stable subscription URL; it does not
 fetch or display individual configs.
 
+On phones, the channel name, config count, and available actions stay on one
+row. Tap a truncated channel name to show its full name briefly.
+
 The GitHub Pages build serves this app at `/app/`. The release ZIP contains the
 standalone files for hosting at a separate path or domain.
 

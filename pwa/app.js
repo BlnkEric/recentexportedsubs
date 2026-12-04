@@ -259,8 +259,14 @@ function renderSubscription(group) {
   info.className = "subscription-info";
   const title = document.createElement("h3");
   title.className = "subscription-name";
-  title.textContent = group.name;
-  title.title = group.name;
+  const titleButton = document.createElement("button");
+  titleButton.className = "subscription-name-button";
+  titleButton.type = "button";
+  titleButton.textContent = group.name;
+  titleButton.title = group.name;
+  titleButton.setAttribute("aria-label", `Show full channel name: ${group.name}`);
+  titleButton.addEventListener("click", () => showActionFeedback(titleButton, group.name));
+  title.append(titleButton);
   const count = document.createElement("p");
   count.className = "subscription-count";
   count.textContent = `${group.count} config${group.count === 1 ? "" : "s"}`;
