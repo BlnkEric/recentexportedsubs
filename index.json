@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T20:45:16.426350+00:00",
+  "generated": "2026-12-06T20:48:02.723446+00:00",
   "groups": {
     "Argo": {
       "file": "Argo.txt",
@@ -33,9 +33,13 @@
       "file": "Local_v2rayngvpn.txt",
       "count": 17
     },
+    "Local_OutlineReleasedKey": {
+      "file": "Local_OutlineReleasedKey.txt",
+      "count": 20
+    },
     "Export": {
       "file": "Export.txt",
-      "count": 1347
+      "count": 1367
     }
   },
   "signature": {
@@ -47,6 +51,7 @@
     "Local_SafePort_vpn": "2a042929c7122744",
     "Local_V2rayBaaz": "73afb65dbc91fb7c",
     "Local_v2rayngvpn": "0b22240c1520a8aa",
-    "Export": "6f8cef93fc7a00bd"
+    "Local_OutlineReleasedKey": "95c2ecae5b8f1e09",
+    "Export": "2b282f04a339eea7"
   }
 }
