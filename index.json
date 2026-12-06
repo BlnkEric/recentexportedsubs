@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T20:48:02.723446+00:00",
+  "generated": "2026-12-06T20:49:00.482728+00:00",
   "groups": {
     "Argo": {
       "file": "Argo.txt",
@@ -37,9 +37,13 @@
       "file": "Local_OutlineReleasedKey.txt",
       "count": 20
     },
+    "Local_V2ray_Collector": {
+      "file": "Local_V2ray_Collector.txt",
+      "count": 21
+    },
     "Export": {
       "file": "Export.txt",
-      "count": 1367
+      "count": 1388
     }
   },
   "signature": {
@@ -52,6 +56,7 @@
     "Local_V2rayBaaz": "73afb65dbc91fb7c",
     "Local_v2rayngvpn": "0b22240c1520a8aa",
     "Local_OutlineReleasedKey": "95c2ecae5b8f1e09",
-    "Export": "2b282f04a339eea7"
+    "Local_V2ray_Collector": "c0f21f7f070c68ec",
+    "Export": "0dbe65cd8874197c"
   }
 }
