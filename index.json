@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-10T09:11:39.316863+00:00",
+  "generated": "2026-12-10T15:50:24.491957+00:00",
   "groups": {
     "Argo": {
       "file": "Argo.txt",
@@ -7,23 +7,23 @@
     },
     "Alpha": {
       "file": "Alpha.txt",
-      "count": 206
+      "count": 216
     },
     "VitoreNet": {
       "file": "VitoreNet.txt",
-      "count": 1141
+      "count": 1194
     },
     "ConfHub": {
       "file": "ConfHub.txt",
-      "count": 475
+      "count": 440
     },
     "GitActive": {
       "file": "GitActive.txt",
-      "count": 2188
+      "count": 2288
     },
     "Local_SafePort_vpn": {
       "file": "Local_SafePort_vpn.txt",
-      "count": 150
+      "count": 193
     },
     "Local_V2rayBaaz": {
       "file": "Local_V2rayBaaz.txt",
@@ -35,28 +35,28 @@
     },
     "Local_OutlineReleasedKey": {
       "file": "Local_OutlineReleasedKey.txt",
-      "count": 51
+      "count": 54
     },
     "Local_V2ray_Collector": {
       "file": "Local_V2ray_Collector.txt",
-      "count": 56
+      "count": 57
     },
     "Export": {
       "file": "Export.txt",
-      "count": 4422
+      "count": 4597
     }
   },
   "signature": {
     "Argo": "e0d031daefd8036e",
-    "Alpha": "d179f2c0679d9f98",
-    "VitoreNet": "89196029d5bec5a0",
-    "ConfHub": "92627d1b8210cec7",
-    "GitActive": "0b448694cf4c0ff2",
-    "Local_SafePort_vpn": "63a516bc48dcef9b",
-    "Local_V2rayBaaz": "533a0e7dc360f3a2",
-    "Local_v2rayngvpn": "373a305ac722b37f",
-    "Local_OutlineReleasedKey": "d182dd32eb8d5e06",
-    "Local_V2ray_Collector": "bb262d9f31e7e19c",
-    "Export": "ce36cf01dc7fc064"
+    "Alpha": "cbe3c6257a843a07",
+    "VitoreNet": "80104ff749dfacbe",
+    "ConfHub": "2cdcfdf494195142",
+    "GitActive": "9e28fa119c208d39",
+    "Local_SafePort_vpn": "75d0820f74dfab46",
+    "Local_V2rayBaaz": "2d3ee5f1f5135f5d",
+    "Local_v2rayngvpn": "8c301e74643b2892",
+    "Local_OutlineReleasedKey": "3792bd6bb667e0bf",
+    "Local_V2ray_Collector": "0ae948f01f0ae934",
+    "Export": "4b7ed58250bd466f"
   }
 }
