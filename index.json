@@ -1,17 +1,17 @@
 {
-  "generated": "2026-12-19T10:22:01.892015+00:00",
+  "generated": "2026-12-19T10:55:37.044501+00:00",
   "groups": {
     "Argo": {
       "file": "Argo.txt",
-      "count": 17
+      "count": 32
     },
     "Alpha": {
       "file": "Alpha.txt",
-      "count": 70
+      "count": 90
     },
     "VitoreNet": {
       "file": "VitoreNet.txt",
-      "count": 81
+      "count": 80
     },
     "ConfHub": {
       "file": "ConfHub.txt",
@@ -19,7 +19,7 @@
     },
     "GitActive": {
       "file": "GitActive.txt",
-      "count": 100
+      "count": 141
     },
     "Local_SafePort_vpn": {
       "file": "Local_SafePort_vpn.txt",
@@ -27,19 +27,19 @@
     },
     "Local_V2rayBaaz": {
       "file": "Local_V2rayBaaz.txt",
-      "count": 122
+      "count": 129
     },
     "Local_v2rayngvpn": {
       "file": "Local_v2rayngvpn.txt",
-      "count": 148
+      "count": 157
     },
     "Local_OutlineReleasedKey": {
       "file": "Local_OutlineReleasedKey.txt",
-      "count": 98
+      "count": 107
     },
     "Local_V2ray_Collector": {
       "file": "Local_V2ray_Collector.txt",
-      "count": 91
+      "count": 99
     },
     "Export": {
       "file": "Export.txt",
@@ -47,16 +47,16 @@
     }
   },
   "signature": {
-    "Argo": "a3d391f81fb1868f",
-    "Alpha": "599b884b852a8480",
-    "VitoreNet": "a4b8c1c80c0ee8c2",
-    "ConfHub": "28e1366f624289e6",
-    "GitActive": "9b21ea8b7623e490",
-    "Local_SafePort_vpn": "0653a01b51acc8ac",
-    "Local_V2rayBaaz": "2c19ea033e9d2ee0",
-    "Local_v2rayngvpn": "1fe129ea7ded5cdd",
-    "Local_OutlineReleasedKey": "87ecf7e2548fe075",
-    "Local_V2ray_Collector": "7db8d2879c0902a2",
-    "Export": "b07b8148d9e57315"
+    "Argo": "08c1c00da0301db7",
+    "Alpha": "e047be95810c870e",
+    "VitoreNet": "787284c933dcc41c",
+    "ConfHub": "261c593769d1aeb3",
+    "GitActive": "e067c2fcb46b53f4",
+    "Local_SafePort_vpn": "1fd9527405aa889b",
+    "Local_V2rayBaaz": "0cec8a583a885377",
+    "Local_v2rayngvpn": "fbdadb890674be92",
+    "Local_OutlineReleasedKey": "27d44e5880234412",
+    "Local_V2ray_Collector": "ca9f5ae6d6de3de8",
+    "Export": "f5b231f84dd96dd2"
   }
 }
