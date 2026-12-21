@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-21T20:30:53.089855+00:00",
+  "generated": "2026-12-21T21:04:04.995267+00:00",
   "groups": {
     "Argo": {
       "file": "Argo.txt",
@@ -11,7 +11,7 @@
     },
     "VitoreNet": {
       "file": "VitoreNet.txt",
-      "count": 68
+      "count": 65
     },
     "ConfHub": {
       "file": "ConfHub.txt",
@@ -19,7 +19,7 @@
     },
     "GitActive": {
       "file": "GitActive.txt",
-      "count": 103
+      "count": 106
     },
     "Local_SafePort_vpn": {
       "file": "Local_SafePort_vpn.txt",
@@ -49,14 +49,14 @@
   "signature": {
     "Argo": "e7b8db759b4ba0cf",
     "Alpha": "2ebb71868c05ee11",
-    "VitoreNet": "9b073eafdb4e530c",
+    "VitoreNet": "a8811b64ed555989",
     "ConfHub": "2dfb3217a11f4878",
-    "GitActive": "5a11bc753ea42508",
+    "GitActive": "c0c28bdfb61ca5e6",
     "Local_SafePort_vpn": "412b8afae237677d",
     "Local_V2rayBaaz": "7861e4d60d6cd2bc",
-    "Local_v2rayngvpn": "61655e98c0ecdf43",
+    "Local_v2rayngvpn": "c10e385b3caf755f",
     "Local_OutlineReleasedKey": "6576cc65a44b5627",
     "Local_V2ray_Collector": "ebf9b8c1ab688a5e",
-    "Export": "97c922a0530840db"
+    "Export": "6b0c75c46ee204b3"
   }
 }
