@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-21T16:05:27.343664+00:00",
+  "generated": "2026-12-21T19:23:33.672092+00:00",
   "groups": {
     "Argo": {
       "file": "Argo.txt",
@@ -7,11 +7,11 @@
     },
     "Alpha": {
       "file": "Alpha.txt",
-      "count": 68
+      "count": 59
     },
     "VitoreNet": {
       "file": "VitoreNet.txt",
-      "count": 67
+      "count": 71
     },
     "ConfHub": {
       "file": "ConfHub.txt",
@@ -19,7 +19,7 @@
     },
     "GitActive": {
       "file": "GitActive.txt",
-      "count": 106
+      "count": 105
     },
     "Local_SafePort_vpn": {
       "file": "Local_SafePort_vpn.txt",
@@ -27,19 +27,19 @@
     },
     "Local_V2rayBaaz": {
       "file": "Local_V2rayBaaz.txt",
-      "count": 143
+      "count": 145
     },
     "Local_v2rayngvpn": {
       "file": "Local_v2rayngvpn.txt",
-      "count": 161
+      "count": 164
     },
     "Local_OutlineReleasedKey": {
       "file": "Local_OutlineReleasedKey.txt",
-      "count": 119
+      "count": 121
     },
     "Local_V2ray_Collector": {
       "file": "Local_V2ray_Collector.txt",
-      "count": 107
+      "count": 112
     },
     "Export": {
       "file": "Export.txt",
@@ -48,15 +48,15 @@
   },
   "signature": {
     "Argo": "e7b8db759b4ba0cf",
-    "Alpha": "954ae260403a09c4",
-    "VitoreNet": "e70dfa274042c2e5",
-    "ConfHub": "3acde973e0104b75",
-    "GitActive": "64d793cc0c9dad77",
+    "Alpha": "232f4ed4d4e8d1ec",
+    "VitoreNet": "f925e7b01d0f7a8b",
+    "ConfHub": "3cbb2cf572c2a518",
+    "GitActive": "7e7f33b8d7561a3f",
     "Local_SafePort_vpn": "667c4e9cfd775495",
-    "Local_V2rayBaaz": "79ffa0906a0967a2",
-    "Local_v2rayngvpn": "32a00e2b8eb6f9e3",
-    "Local_OutlineReleasedKey": "c9078b57b3ac2b00",
-    "Local_V2ray_Collector": "98d0157cff616542",
-    "Export": "3644a665d5e31a70"
+    "Local_V2rayBaaz": "7861e4d60d6cd2bc",
+    "Local_v2rayngvpn": "206d259dcb5298bf",
+    "Local_OutlineReleasedKey": "c9e1fdaad2c194f9",
+    "Local_V2ray_Collector": "ebf9b8c1ab688a5e",
+    "Export": "5616a685f5f1859a"
   }
 }
